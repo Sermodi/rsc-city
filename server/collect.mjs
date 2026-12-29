@@ -15,6 +15,7 @@ import { copyOf, repoOfGone, workingCopy } from './copies.mjs';
 import { asksOutside, markWaiting } from './live.mjs';
 import { claudeAccounts } from './accounts.mjs';
 import { ANTIGRAVITY_DIR, conversations, summaryOf, kindOf, callsOf, asClaude, asksYou, requestOf, failedStep } from './antigravity.mjs';
+import { HERMES_DIR, sessionsSince, messagesOf, asHermes } from './hermes.mjs';
 
 const HOME = os.homedir();
 const CLAUDE_DIR = process.env.RSC_CITY_CLAUDE_DIR || path.join(HOME, '.claude', 'projects');
@@ -34,7 +35,7 @@ export const RULES = {
 };
 
 const IGNORED_PREFIXES = ['/private/tmp', '/tmp', '/private/var', '/var/folders',
-  path.join(HOME, '.claude'), path.join(HOME, '.codex'), ANTIGRAVITY_DIR];
+  path.join(HOME, '.claude'), path.join(HOME, '.codex'), ANTIGRAVITY_DIR, HERMES_DIR];
 
 // ---------- file helpers ----------
 
@@ -558,6 +559,66 @@ async function scanAgy(now, fileCache) {
   return { sessions, projectsActivity };
 }
 
+// ---------- Hermes ----------
+
+export const describeHermes = (call) => describeTool(...asHermes(call));
+const HANDOFF = /^\[CONTEXT COMPACTION/; // what an earlier stretch of the conversation left behind: not what you asked
+export function hermesState(rows, session = {}) {
+  let status = 'idle', activity = 'Waiting for instructions', pending = false, said = '', prompt = '';
+  const model = String(session.model || ''), cwd = String(session.cwd || '');
+  for (const m of rows) if (m.role === 'user' && !prompt && !HANDOFF.test(String(m.content || ''))) prompt = String(m.content || '');
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const m = rows[i];
+    if (m.display_kind === 'failed_turn') { status = 'help'; activity = 'Stopped halfway'; said = gist(String(m.content || ''), true); break; }
+    if (m.display_kind === 'hidden' || m.role === 'session_meta') continue;
+    if (m.role === 'user') { status = 'working'; activity = 'Reading your message'; break; }
+    if (m.role === 'tool') { status = 'working'; activity = 'Checking the result'; break; }
+    if (m.role !== 'assistant') continue;
+    if (m.tool_calls?.length) {
+      const ask = m.tool_calls.find((c) => c.name === 'clarify');
+      if (ask) { status = 'help'; activity = 'Is asking you a question'; said = questionOfH(ask); }
+      else { status = 'working'; activity = describeHermes(m.tool_calls[0]); pending = true; }
+      break;
+    }
+    const text = String(m.content || '');
+    if (endsAsking(text)) { status = 'help'; activity = 'Asked you a question'; } else { status = 'done'; activity = 'Finished'; }
+    if (text) activity += ': ' + clip(firstLine(text), 60);
+    said = gist(text, status === 'help');
+    break;
+  }
+  if (status !== 'working') pending = false;
+  return { status, activity, pending, said, model, prompt, cwd };
+}
+const questionOfH = (c) => String(c.args?.questions?.[0]?.question || c.args?.question || '');
+
+async function scanHermes(now) {
+  const subs = [], sessions = [], projectsActivity = [];
+  for (const row of await sessionsSince(now - RULES.importanceWindowMs)) {
+    const last = Math.round(row.last_activity_at * 1000), first = Math.round(row.started_at * 1000);
+    projectsActivity.push({ cwd: row.cwd, bytes: row.message_count || 0, firstTs: first, lastTs: last });
+    if (now - last > RULES.showWindowMs) continue;
+    const msgs = await messagesOf(row.id, { limit: 120 });
+    const s = hermesState(msgs, row);
+    if (row.source === 'subagent' && row.parent_session_id) { // its own screens, under the one that sent it
+      if (s.status === 'working') subs.push({ parent: row.parent_session_id, id: row.id, nick: '', activity: s.activity, lastActivity: last, waits: false });
+      continue;
+    }
+    // its database knows that it stopped, when the messages do not say so
+    if (row.ended_at && (s.status === 'working' || s.status === 'help')) {
+      const lastWord = [...msgs].reverse().find((m) => m.role === 'assistant' && String(m.content || '').trim());
+      if (lastWord) Object.assign(s, { status: 'done', activity: 'Finished: ' + clip(firstLine(String(lastWord.content)), 60), pending: false });
+      else Object.assign(s, { status: 'idle', activity: 'Interrupted', pending: false, said: '' });
+    }
+    sessions.push({
+      id: row.id, provider: 'hermes', cwd: row.cwd, title: clip(row.title, 80) || clip(s.prompt, 80), prompt: clip(s.prompt, 120),
+      branch: row.git_branch || '', copy: null, model: s.model, rawStatus: s.status, pending: s.pending, activity: s.activity, said: s.said,
+      startedAt: first, lastActivity: last, subagents: [],
+    });
+  }
+  joinSubs(sessions, subs);
+  return { sessions, projectsActivity };
+}
+
 // ---------- commits (optional, cached) ----------
 
 const commitCache = new Map();
@@ -589,7 +650,7 @@ export const knownProject = (p) => lastProjects.has(p);
 export async function collect() {
   const now = Date.now();
   const none = { sessions: [], projectsActivity: [] };
-  const [c, x, g, accounts] = await Promise.all([scanClaude(now, fileCache), scanCodex(now, fileCache), scanAgy(now, fileCache).catch(() => none), claudeAccounts()]);
+  const [c, x, g, accounts, h] = await Promise.all([scanClaude(now, fileCache), scanCodex(now, fileCache), scanAgy(now, fileCache).catch(() => none), claudeAccounts(), scanHermes(now).catch(() => none)]);
   const projects = new Map();
   const touch = (cwd, url) => {
     if (ignoredCwd(cwd)) return null;
@@ -600,12 +661,12 @@ export async function collect() {
     }
     return projects.get(root);
   };
-  for (const a of [...c.projectsActivity, ...x.projectsActivity, ...g.projectsActivity]) {
+  for (const a of [...c.projectsActivity, ...x.projectsActivity, ...g.projectsActivity, ...h.projectsActivity]) {
     const p = touch(a.cwd, a.url);
     if (!p) continue;
     p.bytes += a.bytes; p.sessions += 1; p.lastActivity = Math.max(p.lastActivity, a.lastTs);
   }
-  const sessions = [...c.sessions, ...x.sessions, ...g.sessions];
+  const sessions = [...c.sessions, ...x.sessions, ...g.sessions, ...h.sessions];
   markWaiting(sessions, now, (s) => finalStatus(s.rawStatus, now - s.lastActivity, s.pending) === 'working');
   for (const { file, asks, fromApp, url, ...s } of sessions) {
     if (isHidden(s.id)) continue; // deleted, or replaced when the context was cleared

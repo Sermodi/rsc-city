@@ -1,15 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "If you use several Claude accounts, each agent carries the name and the colour of its own, and you can see just one.",
-      "The city asks before writing to a session of another account. With a single account, nothing changes."
+      "The agents of Hermes live in the city too: you see what they do and read their conversation.",
+      "For now you can only watch them. The city never writes in the database of Hermes."
     ],
     "es": [
-      "Si usas varias cuentas de Claude, cada agente lleva el nombre y el color de la suya, y puedes ver solo una.",
-      "La ciudad pregunta antes de escribir a una sesión de otra cuenta. Con una sola cuenta, nada cambia."
+      "Los agentes de Hermes también viven en la ciudad: ves lo que hacen y lees su conversación.",
+      "Por ahora solo los puedes mirar. La ciudad nunca escribe en la base de datos de Hermes."
     ]
   },
   "type": "module",

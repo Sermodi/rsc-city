@@ -11,7 +11,7 @@ const project = fs.mkdtempSync(path.join(path.dirname(fileURLToPath(import.meta.
 fs.mkdirSync(path.join(project, '.git'));
 const config = path.join(tmp, 'config'), main = path.join(tmp, 'Claude'), work = path.join(tmp, 'Claude-Trabajo');
 Object.assign(process.env, {
-  RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_HOME: path.join(tmp, 'home'),
+  RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home'),
   CLAUDE_CONFIG_DIR: config, RSC_CITY_DESKTOP_DIRS: [main, work].join(path.delimiter),
 });
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(project, { recursive: true, force: true }); });

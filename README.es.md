@@ -11,7 +11,7 @@
 <p><strong>Mira trabajar a tus agentes de Claude Code, Codex y Antigravity. Y mándales trabajo sin salir de ahí.</strong></p>
 
 <p>
-<img src="https://img.shields.io/badge/Claude%20Code%20%2B%20Codex%20%2B%20Antigravity-38E1FF?style=for-the-badge&labelColor=0B0F17" alt="Claude Code, Codex y Antigravity">
+<img src="https://img.shields.io/badge/Claude%20Code%20%2B%20Codex%20%2B%20Antigravity%20%2B%20Hermes-38E1FF?style=for-the-badge&labelColor=0B0F17" alt="Claude Code, Codex, Antigravity y Hermes">
 <img src="https://img.shields.io/badge/three.js-3D%20en%20el%20navegador-38E1FF?style=for-the-badge&labelColor=0B0F17" alt="three.js, 3D en el navegador">
 <img src="https://img.shields.io/badge/100%25-local-8B5CF6?style=for-the-badge&labelColor=0B0F17" alt="100 % local">
 <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-8B5CF6?style=for-the-badge&labelColor=0B0F17" alt="Licencia MIT"></a>
@@ -48,17 +48,17 @@ Y tú no lo sabes, porque estás mirando el tercero.
 | :--- | :--- |
 | Vas de ventana en ventana para saber quién ha terminado | Te llega una notificación, con lo que dice |
 | Un agente espera tu permiso y nadie se entera | Levanta la mano en rojo |
-| Claude Code por un lado, Codex por otro y Antigravity por otro | Todos en la misma sede, cada uno con su logo |
+| Claude Code por un lado, Codex por otro, Antigravity o Hermes por otro | Todos en la misma sede, cada uno con su logo |
 | No recuerdas a qué se dedicaba cada sesión | Cada agente lleva su etiqueta: Frontend, Tests, Pagos… |
 | Tienes que esperar a que acabe para darle lo siguiente | Se lo dejas en cola y lo empieza al terminar |
 | No sabes qué hay escrito en la wiki del proyecto | Bajas al cerebro y la recorres en un grafo |
 
-No instala nada en tus agentes ni cambia su configuración. Lee los registros que Claude Code, Codex y Antigravity ya escriben en tu disco.
+No instala nada en tus agentes ni cambia su configuración. Lee los registros que Claude Code, Codex y Antigravity ya escriben en tu disco, y la base de datos de Hermes en solo lectura: nunca escribe ahí.
 
 ## Arrancar
 
 Necesitas [Node.js](https://nodejs.org) 18 o posterior y un navegador con WebGL. Para que haya alguien en la sede, haber usado
-Claude Code, Codex o Antigravity en los últimos tres días.
+Claude Code, Codex, Antigravity o Hermes en los últimos tres días.
 
 **Pégale esto a tu agente:**
 
@@ -141,7 +141,7 @@ pases, rebotes y marcador. En el skatepark van de rampa en rampa, con sus trucos
 - **Llamar** hace que vuelva a su mesa y te abre su chat.
 - **A casa** lo saca del edificio. Vuelve cuando se pone a trabajar o cuando le llamas.
 - **La papelera**, en la lista de la izquierda al señalar a un agente, lo borra. Pregunta en la misma fila, y su sesión va a la
-  papelera. Uno de Antigravity solo sale de la ciudad: su conversación se queda en Antigravity.
+  papelera. Uno de Antigravity o de Hermes solo sale de la ciudad: su conversación se queda en su programa.
 - **La etiqueta** dice a qué se dedica (hasta 28 letras). Se pone al crearlo y se cambia con el lápiz. Le sigue aunque limpies
   su contexto.
 
@@ -184,6 +184,7 @@ Haz clic en su nombre, en la persona o en «Hablar». Escribes y el mensaje sigu
 | **Bypass** | Codex | **Todo, sin aislamiento** | `--dangerously-bypass-approvals-and-sandbox` |
 | Auto, Aceptar cambios, Plan | Antigravity | Lo que permite cada modo de `agy` | `--mode auto`, `accept-edits`, `plan` |
 | **Bypass** | Antigravity | **Todo, sin preguntar** | `--dangerously-skip-permissions` |
+| Solo mirar | Hermes | Nada: la ciudad lee su base de datos y nunca escribe en ella | no se lanza nada |
 
 **Si tienes ese agente abierto en una ventana,** en una terminal o en VS Code, tu mensaje va a esa ventana y es ella la que se mueve.
 Si está ocupada, lo lee cuando acaba; Claude Code, a mitad del turno. Va con el modelo y el modo que tenga la ventana. El chat de la ciudad enseña la misma conversación
@@ -193,6 +194,8 @@ en directo, escribas aquí o allí.
 - **Antigravity** no tiene forma de pasar un mensaje a una ventana. La ciudad lanza su programa de terminal, `agy`, en la misma
   conversación. Si no lo tienes, un aviso te dice cómo instalarlo. Si la aplicación está abierta en esa conversación, espera a que acabe.
   Lo que puede hacer sin preguntar depende de los ajustes de tu Antigravity: con los permisos en Auto, ejecuta los comandos directamente.
+- **Hermes:** a sus agentes, por ahora, solo los puedes mirar. La ciudad lee su base de datos y nunca escribe en ella: ves lo que hacen y
+  su conversación, y para escribir a uno usas el propio Hermes.
 - **Claude Code** necesita un complemento pequeño de la ciudad. El chat te lo ofrece con un botón, **Conectar mis ventanas**, y se pone
   en tu Claude Code para todos tus proyectos. Las ventanas que abras después ya lo llevan. En las que estaban abiertas, escribe
   `/reload-plugins`. Hace falta Claude Code 2.1.287 o posterior. Desde la 2.1.333, lo que escribes en el chat entra en el turno en
@@ -417,6 +420,7 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_CLAUDE_DIR` | `~/.claude/projects` | Dónde están las sesiones de Claude Code |
 | `RSC_CITY_CODEX_DIR` | `~/.codex/sessions` | Dónde están las de Codex |
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Dónde están las de Antigravity: la aplicación, el IDE y `agy` |
+| `RSC_CITY_HERMES_DIR` | `~/.hermes` | Dónde están las de Hermes: su base de datos y la de los perfiles |
 | `RSC_CITY_DESKTOP_DIRS` | Toda carpeta `Claude*` donde el sistema guarda los datos de las aplicaciones | Las carpetas de tus copias de Claude Desktop, para distinguir las cuentas. Separadas por `:` (`;` en Windows). Vacía: no busca |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Dónde guarda la ciudad lo suyo |
 | `RSC_CITY_INTERVAL_MS` | `2000` | Cada cuántos milisegundos lee los registros |
@@ -605,6 +609,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `accounts.mjs` | De qué cuenta de Claude es cada sesión |
 | `gist.mjs` | Resume lo que dice un agente para las notificaciones |
 | `antigravity.mjs` | Dónde guarda Antigravity sus conversaciones, qué dicen sus líneas y dónde está `agy` |
+| `hermes.mjs` | Dónde Hermes guarda sus conversaciones, en solo lectura, y qué dicen sus filas |
 | `agents.mjs` | Lanza un agente, lo para, lo borra; sus skills y MCPs |
 | `history.mjs` | Su conversación, por páginas, y qué ejecutó, respondió y cambió cada paso |
 | `windows.mjs`, `inbox/` | Lleva tu mensaje a la ventana que tienes abierta, y el complemento de Claude Code |

@@ -27,6 +27,7 @@ import { accountShown, fromAnother, hidesNew, inAccount, mayWrite, seeAccounts, 
 import { startDemo, held as demoHeld } from './demo.js';
 import { createPlay } from './play.js';
 import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api, wayOf } from './modals.js';
+import { watchOnly } from './providers.js';
 import { gatherResources, disposeResources } from './gpu.js';
 import { createWhip } from './whip.js';
 import { createKill } from './kill.js';
@@ -400,6 +401,7 @@ async function whipAgent(id, { from = null, asked = false } = {}) {
   if (!f || !rec) return;
   const { agent, project } = f;
   const name = agentName(agent.id);
+  if (watchOnly(agent.provider)) { ui.toast(say('{name} can only be watched for now', { name }), 'help'); return; } // the whip never fakes work on an agent the city only watches
   if (agent.status === 'working' || talking.has(agent.id)) {
     whip.lash(rec.person, { from, text: say('Already at it!'), onCrack: () => rec.person.playOnce?.('hit', { upper: true }) });
     ui.toast(say('{name} is already working: no need', { name }), 'done');
@@ -499,7 +501,14 @@ async function sendWhip(agent, project) {
   if (!res.ok) throw new Error(res.statusText || 'error');
   const reader = res.body?.getReader();
   if (!reader) return;
-  for (;;) { const { done } = await reader.read(); if (done) break; }
+  const dec = new TextDecoder(); let buf = ''; // the stream is read, not just drained: an error event says the work never started
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true }); let i;
+    while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (!line.trim()) continue; const ev = JSON.parse(line);
+      if (ev.type === 'error') throw new Error(ev.text || 'error'); }
+  }
 }
 
 function newAgent(project) {

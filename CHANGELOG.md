@@ -5,6 +5,21 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.24.0 (2026-12-29)
+
+The agents of Hermes live in the city too. For now, you can only watch them. Thanks to @nicolasramos.
+
+**New**
+
+- **You see what they do,** in the zone of their project: who is working, who is asking you something and who has finished. Their subagents are one more screen each.
+- **You read their conversation** in the chat, with each step and what it answered.
+- **All your profiles.** The city reads `~/.hermes/state.db` and the one of each profile. `RSC_CITY_HERMES_DIR` sets another folder.
+
+**Good to know**
+
+- The city never writes in the database of Hermes. To write to one of its agents, use Hermes itself.
+- It needs Node.js 22.13 or later, or the `sqlite3` program.
+
 ## v0.23.0 (2026-12-29)
 
 If you use several Claude accounts on the same computer, the city tells them apart. Thanks to @Sermodi.

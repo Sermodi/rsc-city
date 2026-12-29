@@ -134,7 +134,7 @@ export function openAgentModal(agent, project, { demo, onSummon, onSendHome, onD
       <img class="mlogo" src="${logo(provider)}" alt="">
       <div class="mtitle">
         <div class="mname"><b>${esc(name)}</b><span class="mproj" title="${esc(project.name)}">${icon('folder', { size: 18 })}<span>${esc(project.name)}</span></span>${agent ? `<button class="tagedit" title="${say('Change what it works on')}">${tagHtml()}</button>${accountChip(agent.account)}<span class="pill ${agent.status}">${STATUS_LABEL[agent.status]}</span>` : `
-          <span class="seg">${Object.entries(PROVIDERS).map(([k, x]) => `<button data-p="${k}"${k === provider ? ' class="on"' : ''}>${x.name}</button>`).join('')}</span><span class="newacc">${newChip(provider)}</span>`}</div>
+          <span class="seg">${Object.entries(PROVIDERS).filter(([, x]) => !x.watchOnly).map(([k, x]) => `<button data-p="${k}"${k === provider ? ' class="on"' : ''}>${x.name}</button>`).join('')}</span><span class="newacc">${newChip(provider)}</span>`}</div>
         <div class="msub">${esc(agent?.title || agent?.prompt || say('Start a new session in this project'))}</div>
         <div class="mpath">${esc(agent?.cwd || project.path)}${agent?.branch ? ` · ${icon('branch', { size: 11 })} ${esc(agent.branch)}` : ''}</div>
       </div>
@@ -143,7 +143,7 @@ export function openAgentModal(agent, project, { demo, onSummon, onSendHome, onD
         ${canSummon ? `<button class="btn summon" title="${say('Bring it back to its desk')}">${icon('call', { size: 14 })} ${say('Call')}</button>` : ''}
         ${agent && ['idle', 'done'].includes(agent.status) && onSendHome ? `<button class="btn sendhome" title="${say('Send it home: it comes back when you write to it or call it')}">${icon('home', { size: 14 })} ${say('Go home')}</button>` : ''}
         ${agent ? `<button class="btn clear" title="${say('Start a new session in the same folder')}">${icon('clear', { size: 14 })} ${say('Clear context')}</button>` : ''}
-        ${agent ? `<button class="btn danger del" title="${provider === 'antigravity' ? say('Take it out of the city. In Antigravity the conversation stays') : say('Move the session to the trash')}">${icon('trash', { size: 14 })} ${say('Delete')}</button>` : ''}
+        ${agent ? `<button class="btn danger del" title="${provider === 'antigravity' ? say('Take it out of the city. In Antigravity the conversation stays') : provider === 'hermes' ? say('Take it out of the city. In Hermes the conversation stays') : say('Move the session to the trash')}">${icon('trash', { size: 14 })} ${say('Delete')}</button>` : ''}
         <button class="x size"></button>
         <button class="x" title="${say('Close (Esc)')}">${icon('x', { size: 16 })}</button>
       </div>

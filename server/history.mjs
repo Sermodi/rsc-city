@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { describeTool, describeCodexCall, describeAgy } from './collect.mjs';
+import { describeTool, describeCodexCall, describeAgy, describeHermes } from './collect.mjs';
 import { logOf, kindOf, callsOf, requestOf, changesOf, askedOf, failedStep, answerOf } from './antigravity.mjs';
+import { messagesOf, sessionOf, fileOf } from './hermes.mjs';
 import { apart } from './attach.mjs';
 
 const CLAUDE_DIR = process.env.RSC_CITY_CLAUDE_DIR || path.join(os.homedir(), '.claude', 'projects');
@@ -16,6 +17,7 @@ const fileCache = new Map();
 export const forgetFile = (provider, id) => fileCache.delete(provider + ':' + id);
 export async function sessionFile(provider, id) {
   if (provider === 'antigravity') return logOf(id, true);
+  if (provider === 'hermes') return fileOf(id); // its database: read-only, and the city writes nothing in it
   const key = provider + ':' + id;
   if (fileCache.has(key) && fs.existsSync(fileCache.get(key))) return fileCache.get(key);
   let found = null;
@@ -165,9 +167,34 @@ async function readAt(fh, from, to) {
   return buf.subarray(0, n);
 }
 
+// Hermes: its conversation lives in its database, not in a log. The pages are the messages of the session, from the end,
+// cut where a group of steps begins, so no page tells half of one.
+async function hermesHistory(id, { limit = 40, before } = {}) {
+  const none = { messages: [], meta: {}, from: 0, to: 0, more: false };
+  const rows = await messagesOf(id, { limit: limit + 61, before }); // oldest first, and one more than the window: there is conversation further back
+  if (!rows.length) return none;
+  const beyond = rows.length > limit + 60;
+  let left = 0;
+  while (left < rows.length && rows[left].role === 'tool') left++; // an answer whose step is further back belongs to the page before
+  const session = await sessionOf(id);
+  const items = [];
+  for (const m of rows.slice(left)) {
+    const ts = new Date(m.at).toISOString();
+    const here = (x) => x.map((y) => ({ ...y, at: m.at }));
+    if (m.role === 'user') items.push(...here(said('user', m.content, ts)));
+    else if (m.role === 'assistant') items.push(...here(said('assistant', m.content, ts)), ...m.tool_calls.map((c) => ({ ...step(c.id, describeHermes(c), ts), at: m.at })));
+    else if (m.role === 'tool') items.push({ back: m.tool_call_id, error: false, at: m.at });
+  }
+  let messages = together(items);
+  const trimmed = Math.max(0, messages.length - limit);
+  if (trimmed) messages = messages.slice(trimmed);
+  return { messages, meta: { model: session?.model || '', cwd: session?.cwd || '' }, from: messages[0]?.at || 0, to: messages.at(-1)?.at || 0, more: beyond || left > 0 || trimmed > 0 };
+}
+
 // The last messages, or the last ones before a point. `from` is where the first one starts: with it you ask for the ones before,
 // and `to` is how far it has read: a later page that starts beyond it has left something in the middle.
 export async function history(provider, id, { limit = 40, before } = {}) {
+  if (provider === 'hermes') return hermesHistory(id, { limit, before });
   const none = { messages: [], meta: {}, from: 0, to: 0, more: false };
   const file = await sessionFile(provider, id), fh = file && await fsp.open(file, 'r').catch(() => null);
   if (!fh) return none;
@@ -314,8 +341,27 @@ function codexAnswer(output) {
   return { parts, error };
 }
 
+// Hermes: a step, opened — what it asked for and what it answered, from its database
+const hermesAsked = (c) => (c.name === 'terminal' || c.name === 'shell' ? asked('command', c.args.command)
+  : c.name === 'write_file' || c.name === 'patch' ? [] // the changes already say it
+    : asked('input', pretty(c.args)));
+const hermesFiles = (c) => (c.name === 'write_file' && typeof c.args.content === 'string' ? [{ path: String(c.args.path || ''), hunks: whole(c.args.content, '+') }] : []);
+async function hermesDetail(id, { step: want = '' }) {
+  const rows = await messagesOf(id, { limit: 4000 });
+  for (const m of rows) {
+    if (m.role !== 'assistant') continue;
+    const c = m.tool_calls.find((x) => x.id === want);
+    if (!c) continue;
+    const out = { asked: hermesAsked(c), files: hermesFiles(c), output: [], done: false };
+    const back = rows.find((x) => x.role === 'tool' && x.tool_call_id === want);
+    return tidy(back ? { ...out, output: [clip(String(back.content || ''))], done: true } : out);
+  }
+  return null;
+}
+
 // a step or a picture, from the line where it starts. Without that point (it has just arrived), it is looked for near the end
 export async function detail(provider, id, { step: want = '', at } = {}) {
+  if (provider === 'hermes') return hermesDetail(id, { step: want });
   const file = await sessionFile(provider, id), fh = file && await fsp.open(file, 'r').catch(() => null);
   if (!fh) return null;
   try {

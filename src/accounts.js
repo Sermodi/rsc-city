@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { say } from './i18n.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const COLORS = ['#ffd60a', '#4cc9f0', '#ff8fab', '#b8f35d', '#e0aaff', '#7ae7c7']; // none looks like the one of a program (providers.js)
+export const COLORS = ['#fff3c4', '#4cc9f0', '#ff8fab', '#b8f35d', '#e0aaff', '#7ae7c7']; // none looks like the one of a program (providers.js)
 
 // always the same colour for the same account, unless another one has it
 export function colorsOf(keys) {

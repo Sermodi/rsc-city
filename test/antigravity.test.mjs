@@ -13,7 +13,7 @@ const project = fs.mkdtempSync(path.join(root, '.test-project-')); // the city i
 fs.mkdirSync(path.join(project, '.git'));
 const gemini = path.join(tmp, 'gemini'), bin = path.join(tmp, 'path');
 fs.mkdirSync(bin);
-Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: gemini, RSC_CITY_HOME: path.join(tmp, 'home'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: path.join(tmp, 'config') });
+Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: gemini, RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: path.join(tmp, 'config') });
 const realPath = process.env.PATH;
 const { agyState, collect } = await import('../server/collect.mjs');
 const { history, detail } = await import('../server/history.mjs');

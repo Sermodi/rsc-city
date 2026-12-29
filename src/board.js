@@ -6,7 +6,7 @@ import { agentName } from './ui.js';
 import { tagChip } from './tags.js';
 import { accountChip, mayWrite, newChip } from './accounts.js';
 import { openShell, api, wayOf } from './modals.js';
-import { logo, PROVIDERS } from './providers.js';
+import { logo, PROVIDERS, watchOnly } from './providers.js';
 import { askInstall } from './install.js';
 import { COLUMNS, boardOf, queueOf } from './tasks.js';
 import { say, tn, ts } from './i18n.js';
@@ -50,6 +50,7 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   }
   async function give(id, agent, provider = 'claude') {
     closePicker();
+    if (agent && watchOnly(agent.provider)) return toast(say('{name} can only be watched for now', { name: agentName(agent.id) }), 'help'); // a watched agent never runs the task: it would sit in its queue forever
     // in the queue it goes out later, when you may not be here: it asks now, however it would get there today
     if (agent && !(await mayWrite(agent, { way: demo || !free(agent) ? null : () => wayOf(agent) }))) return;
     const r = await act('start', { id, agentId: agent?.id, provider: agent?.provider || provider, mode: 'auto', ...prefs(agent?.provider || provider) }, () => give(id, agent, provider));
@@ -96,11 +97,11 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   function closePicker() { picker?.remove(); picker = null; }
   function pick(id, anchor) {
     closePicker();
-    const ok = [...p.agents].sort((a, b) => free(b) - free(a) || queueOf(p, a.id).length - queueOf(p, b.id).length), r = anchor.getBoundingClientRect();
+    const ok = [...p.agents].filter((a) => !watchOnly(a.provider)).sort((a, b) => free(b) - free(a) || queueOf(p, a.id).length - queueOf(p, b.id).length), r = anchor.getBoundingClientRect();
     picker = document.createElement('div');
     picker.className = 'tagpop bpick';
     picker.innerHTML = `<h5>${say('Who gets it?')}</h5>
-      ${Object.entries(PROVIDERS).map(([k, x]) => `<button data-new="${k}"><img src="${x.logo}" alt=""><b>${say('New agent')}</b>${newChip(k)}<small>${x.name}</small></button>`).join('')}
+      ${Object.entries(PROVIDERS).filter(([, x]) => !x.watchOnly).map(([k, x]) => `<button data-new="${k}"><img src="${x.logo}" alt=""><b>${say('New agent')}</b>${newChip(k)}<small>${x.name}</small></button>`).join('')}
       ${ok.map((a) => `<button data-who="${esc(a.id)}"><img src="${logo(a.provider)}" alt=""><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}${accountChip(a.account)}<small>${esc(turn(a))}</small></button>`).join('')}
       <p>${say('Whoever is free starts as soon as you choose. Whoever is busy takes it when they finish, in the same conversation.')}</p>`;
     m.appendChild(picker);

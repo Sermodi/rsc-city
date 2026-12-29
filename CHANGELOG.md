@@ -5,6 +5,20 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.20.0 (2026-12-29)
+
+You can answer your agents from the phone. Thanks to @lbosch-del.
+
+**New**
+
+- **The chat takes the whole screen of the phone,** and the keyboard leaves the box and the Send button in view.
+- **Return adds a line** on a touch screen. To send, tap the button.
+- **A button opens the details of the agent:** its path, its actions, its skills and its MCPs.
+
+**Good to know**
+
+- The city still answers only on your computer. To reach it from the phone you need your own private way in, such as an SSH tunnel.
+
 ## v0.19.0 (2026-12-29)
 
 - The chat shows the project next to the name of the agent, at the same size, so you see at a glance which one you are writing to. In a narrow window, the

@@ -1,13 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "The chat shows the project next to the name of the agent, just as big, so you know which one you are writing to."
+      "Answer your agents from the phone: the chat takes the whole screen and the keyboard leaves the Send button in view.",
+      "On a touch screen, Return adds a line and you send with the button."
     ],
     "es": [
-      "El chat enseña el proyecto junto al nombre del agente, igual de grande, para que sepas a cuál escribes."
+      "Responde a tus agentes desde el móvil: el chat ocupa toda la pantalla y el teclado deja a la vista el botón Enviar.",
+      "En una pantalla táctil, Intro añade una línea y se envía con el botón."
     ]
   },
   "type": "module",

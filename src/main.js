@@ -16,7 +16,7 @@ import { tickScreens } from './hq/desks.js';
 import { openBoardModal, refreshBoard } from './board.js';
 import { drawBoard, boardKey } from './tasks.js';
 import { createCrew } from './crew.js';
-import { openTagEditor, closeTagEditor, setUsedTags } from './tags.js';
+import { openTagEditor, openNameEditor, closeTagEditor, setUsedTags } from './tags.js';
 import { createBasement, basementSize } from './basement.js';
 import { loadPeople } from './person.js';
 import { frameClock } from './render-clock.js';
@@ -157,6 +157,11 @@ let hq = null; // the HQ: every project in one building
 const zones = new Map(); // projectId → { zone, tag, basement, graphData }
 let crew = null; // the agents: desk, café, court, home
 const tagsNow = new Map(); // tags just changed, before the server confirms them
+const namesNow = new Map(); // and names of projects
+const named = (p) => {
+  if (namesNow.get(p.id) === p.name) namesNow.delete(p.id); // confirmed: from here on the server says it
+  return namesNow.has(p.id) ? { ...p, name: namesNow.get(p.id) } : p;
+};
 let lastState = null;
 let lastRaw = null;
 // what the user has just done, before the session files confirm it
@@ -183,6 +188,7 @@ const ui = createUI({
   onOpen: (id) => enterZone(id),
   onClose: () => exitZone(),
   onTag: (id, anchor) => editTag(id, anchor),
+  onName: (id, anchor) => editName(id, anchor),
   onArea: (k) => focusArea(k),
   onBoard: () => openBoard(openId),
   where: (id) => crew?.where(id) || '',
@@ -260,7 +266,7 @@ function applyOverrides(state) {
     ...state,
     hiddenCount: state.projects.filter((p) => hiddenProjects.has(p.id)).length,
     projects: state.projects.filter((p) => !hiddenProjects.has(p.id)).map((p) => ({
-      ...p,
+      ...named(p),
       agents: p.agents.filter((a) => !deleted.has(a.id)).map((a) => {
         if (tagsNow.has(a.id)) a = { ...a, tag: tagsNow.get(a.id) };
         if (talking.has(a.id)) return { ...a, status: 'working', activity: say('Talking to you'), idleMs: 0 };
@@ -343,6 +349,24 @@ function editTag(id, anchor, done) {
       if (DEMO) return;
       try { await api('/api/agent/tag', { provider: f.agent.provider, id: f.agent.id, tag }); }
       catch (err) { ui.toast(say('I could not save the tag: {why}', { why: err.message || err }), 'help'); tagsNow.set(f.agent.id, old); refreshView(); done?.(old); }
+    },
+  });
+}
+
+// what a project is called: kept on the server too. The sign of its zone is drawn when the HQ is built
+function editName(id, anchor) {
+  const p = lastState?.projects.find((x) => x.id === id);
+  if (!p) return;
+  const folder = p.folder || p.path.split(/[\\/]/).pop();
+  const show = (name) => { namesNow.set(id, name); lastState = applyOverrides(lastRaw); reconcile({ ...lastState, filterChanged: true }, false); };
+  openNameEditor(anchor, {
+    value: p.name, folder,
+    onSave: async (name) => {
+      if ((name || folder) === p.name) return;
+      show(name || folder);
+      if (DEMO) return;
+      try { await api('/api/project/name', { project: p.path, name }); }
+      catch (err) { ui.toast(say('I could not save the name: {why}', { why: err.message || err }), 'help'); show(p.name); }
     },
   });
 }
@@ -488,7 +512,7 @@ function summon(id, andOpen) {
 
 function showProjects() {
   if (!lastState) return;
-  openProjectsModal(lastRaw, { demo: DEMO, hidden: hiddenProjects, onToggle: (ids, hide) => setProjectHidden(ids, hide), onGo: (id) => enterZone(id), onNewAgent: (p) => newAgent(p), toast: (t, k) => ui.toast(t, k) });
+  openProjectsModal({ ...lastRaw, projects: lastRaw.projects.map(named) }, { demo: DEMO, hidden: hiddenProjects, onToggle: (ids, hide) => setProjectHidden(ids, hide), onGo: (id) => enterZone(id), onNewAgent: (p) => newAgent(p), toast: (t, k) => ui.toast(t, k) });
 }
 
 // what is removed from the city (old towers, props, the whole city when rebuilt) leaves the

@@ -8,7 +8,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
-import { isHidden, tagOf, sessionInfo } from './state.mjs';
+import { isHidden, tagOf, nameOf, sessionInfo } from './state.mjs';
 import { linesOfCode } from './code.mjs';
 import { brainSummary } from './brain.mjs';
 import { copyOf, workingCopy } from './copies.mjs';
@@ -594,7 +594,7 @@ export async function collect() {
     const root = projectRoot(cwd);
     if (!root || ignoredCwd(root)) return null;
     if (!projects.has(root)) {
-      projects.set(root, { id: root, name: path.basename(root), path: root, bytes: 0, sessions: 0, lastActivity: 0, agents: [] });
+      projects.set(root, { id: root, name: nameOf(root), folder: path.basename(root), path: root, bytes: 0, sessions: 0, lastActivity: 0, agents: [] });
     }
     return projects.get(root);
   };

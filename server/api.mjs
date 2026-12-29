@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream';
 import { collect, knownProject } from './collect.mjs';
 import { brainGraph, noteDetail } from './brain.mjs';
-import { TOKEN, hiddenList, setTag } from './state.mjs';
+import { TOKEN, hiddenList, setTag, setName } from './state.mjs';
 import { capabilities, stop, isRunning, markStopped, remove, restore, openPath, MODELS, MODES, providerOf, sawModel } from './agents.mjs';
 import { history, detail, stampOf } from './history.mjs';
 import { missingAgy } from './antigravity.mjs';
@@ -254,6 +254,12 @@ export async function handleApi(req, res) {
     if (url.pathname === '/api/agent/tag' && isPost) {
       if (!findAgent(data.provider, data.id)) { json(res, 404, { error: 'Agent not found' }); return true; }
       json(res, 200, { ok: true, tag: setTag(data.id, data.tag) });
+      refresh();
+      return true;
+    }
+    if (url.pathname === '/api/project/name' && isPost) {
+      if (!knownProject(data.project)) { json(res, 404, { error: 'Unknown project' }); return true; }
+      json(res, 200, { ok: true, name: setName(data.project, data.name) });
       refresh();
       return true;
     }

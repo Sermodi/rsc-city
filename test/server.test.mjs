@@ -122,6 +122,29 @@ test('a log with an odd line and a note with a stray % are read all the same', a
   assert.equal(graph.links.length, 1);
 });
 
+test('a project has the name you give it, and without one, that of its folder', async () => {
+  const seen = async () => JSON.parse((await ask(port, '/api/state')).text).projects[0];
+  const { path: known, folder } = await seen();
+  const call = (body, headers = { 'x-rsc-token': token }) => ask(port, '/api/project/name', { method: 'POST', headers, body: JSON.stringify(body) });
+  const until = async (name) => { for (let i = 0; i < 100 && (await seen()).name !== name; i++) await new Promise((ok) => { setTimeout(ok, 50); }); return (await seen()).name; };
+  const kept = () => JSON.parse(fs.readFileSync(path.join(env.RSC_CITY_HOME, 'state.json'), 'utf8')).names;
+  assert.equal(folder, path.basename(known));
+  assert.equal((await seen()).name, folder);
+  assert.equal(JSON.parse((await call({ project: known, name: '  My\n  shop ' })).text).name, 'My shop');
+  assert.equal(await until('My shop'), 'My shop');
+  assert.deepEqual([(await seen()).path, (await seen()).folder], [known, folder], 'only the name changes');
+  assert.deepEqual(kept(), { [known]: 'My shop' });
+  assert.equal(JSON.parse((await call({ project: known, name: 'x'.repeat(99) })).text).name.length, 40);
+  for (const name of ['', folder, null]) {
+    await call({ project: known, name: 'Other' });
+    assert.equal(JSON.parse((await call({ project: known, name })).text).name, folder);
+    assert.deepEqual(kept(), {}, 'there is nothing to keep');
+  }
+  assert.equal(await until(folder), folder);
+  assert.equal((await call({ project: '/not/here', name: 'x' })).status, 404);
+  assert.equal((await call({ project: known, name: 'x' }, {})).status, 403);
+});
+
 test('a body that is not an object does not bring the server down', async () => {
   for (const body of ['null', '3', '"x"', '{']) {
     assert.equal((await ask(port, '/api/agent/send', { method: 'POST', headers: { 'x-rsc-token': token }, body })).status, 400);

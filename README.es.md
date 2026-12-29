@@ -110,6 +110,8 @@ repo «bare», que no tiene carpeta principal, no: cada uno es un proyecto, salv
   edificio. Las grandes tienen además armarios de servidores al fondo.
 - **Qué líneas cuentan.** Todo el código de la carpeta, también el que git ignora. Se saltan dependencias, compilados y
   temporales (`node_modules`, `.venv`, `dist`, `tmp`…), los repos que haya dentro y los ficheros de más de 512 KB.
+- **El nombre lo pones tú.** Una zona se llama como su carpeta. Con el lápiz que tiene al lado le pones otro (hasta 40 caracteres), que es el que
+  ves en toda la ciudad. La carpeta no cambia y, si lo dejas vacío, vuelve a llamarse como ella.
 - **Una mesa por agente**, y siempre alguna libre para el siguiente.
 - **Un grupo de mesas por copia de trabajo.** Si alguien trabaja en un worktree de git, sus mesas tienen una alfombra de su color y
   un cartel con la rama. Cuentan los ficheros que toca, no la carpeta donde lo abriste. Si cambia de copia, cambia de mesa.
@@ -474,7 +476,7 @@ el chat.
 
 | Sitio | Qué hay |
 | :--- | :--- |
-| `~/.rsc-city/state.json` | Etiquetas, tablones, agentes escondidos y datos de las últimas 300 sesiones con las que hablaste desde la ciudad |
+| `~/.rsc-city/state.json` | Etiquetas, nombres de proyectos, tablones, agentes escondidos y datos de las últimas 300 sesiones con las que hablaste desde la ciudad |
 | `~/.rsc-city/trash/` | Las sesiones de los agentes borrados. Las que borraste con una versión anterior siguen en `~/.rsc-city/papelera/` |
 | `~/.rsc-city/windows/` | El último mensaje para cada ventana de Claude Code y qué fue de él. Lo que nadie toca en 3 días se borra |
 | `~/.rsc-city/attachments/` | Una copia de los archivos que adjuntas en el chat, solo para tu usuario. Cada una se borra a los 30 días, la siguiente vez que arranca la ciudad |
@@ -608,7 +610,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `chatlog.js`, `attach.js` | La conversación del chat, con sus pasos, y los archivos que adjuntas |
 | `i18n.js`, `i18n/es.js` | El idioma y el catálogo español |
 | `markdown.js` | Pinta el texto de agentes y notas sin que pueda ejecutar nada |
-| `board.js`, `tasks.js`, `tags.js` | Tablón y etiquetas |
+| `board.js`, `tasks.js`, `tags.js` | Tablón, etiquetas y nombres de proyectos |
 | `basement.js` | La sala del cerebro |
 | `themes/` | Los cuatro estilos y el Páramo |
 | `sky.js` | El cielo de cada estilo, fijo al mundo |
@@ -656,6 +658,7 @@ Es interna y puede cambiar. Las rutas con clave piden la cabecera `x-rsc-token`.
 | `POST /api/agent/restore` | Sí | Lo recupera |
 | `GET /api/trash` | Sí | Agentes escondidos o borrados |
 | `POST /api/task` | Sí | Tarjetas: `add`, `edit`, `move`, `delete`, `start` |
+| `POST /api/project/name` | Sí | Pone el nombre de un proyecto en la ciudad |
 | `POST /api/open` | Sí | Abre la carpeta en VS Code, la terminal o el Finder |
 | `GET /api/mem` | Sí | Memoria del servidor y del ordenador |
 | `GET /api/update` | Sí | Esta versión, la última y lo que trae |

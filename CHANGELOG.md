@@ -5,6 +5,16 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.18.0 (2026-12-29)
+
+You can give a project the name you want in the city. Thanks to @Sermodi.
+
+**New**
+
+- **The pencil next to the name,** in the panel of the zone. Write another one, up to 40 characters, and you see it all over the city: the sign, the lists,
+  the board, the chat and the notifications.
+- **The folder does not change.** Leave the name empty, or press "Use the name of the folder", and that one comes back.
+
 ## v0.17.0 (2026-12-29)
 
 What you write in the chat goes into the turn that is running. Thanks to @heydjbcn.

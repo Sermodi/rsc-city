@@ -612,6 +612,8 @@ body.playing .areas, body.inside .areas { display: none; }
 
 .tagedit { display: inline-flex; align-items: center; gap: 5px; border: 1px dashed transparent; background: transparent; color: var(--muted); font: 600 11px inherit; font-family: inherit; padding: 2px 5px; margin: 3px 0 0 -5px; border-radius: 7px; cursor: pointer; }
 .tagedit:hover { border-color: rgba(56, 225, 255, .5); color: var(--ink); }
+.panel h2 { overflow-wrap: anywhere; } .panel h2 .tagedit { margin: 0; padding: 4px; vertical-align: middle; }
+.tagpop .hint { margin: 8px 0 0; }
 .mname .tagedit { margin: 0; font-size: 12px; letter-spacing: 0; }
 .mname .tagc { font-size: 12px; vertical-align: middle; letter-spacing: 0; }
 .tagpop { position: fixed; z-index: 40; width: 300px; padding: 14px; border-radius: 14px; background: #0d1328; border: 1px solid rgba(56, 225, 255, .35); box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .8); }

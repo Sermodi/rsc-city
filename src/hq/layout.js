@@ -89,8 +89,8 @@ export function campusCells(L, P, ROAD) {
 
 // what the plan depends on. Both the HQ and whoever decides whether to rebuild it start from here: if each one
 // worked it out in its own way, the keys would never match and the HQ would be rebuilt on every read
-export const planOf = (projects) => projects.map((p) => ({ id: p.id, loc: p.loc, agents: p.agents.length, brain: !!p.brain }));
-// signature of the plan: if it does not change, nothing is rebuilt (the code is rounded so one line does not trigger it)
+export const planOf = (projects) => projects.map((p) => ({ id: p.id, name: p.name, loc: p.loc, agents: p.agents.length, brain: !!p.brain }));
+// signature of the plan: if it does not change, nothing is rebuilt (the name is on its sign; the code is rounded so one line does not trigger it)
 export function layoutKey(projects) {
-  return projects.map((p) => `${p.id}:${desksFor(p)}:${Math.round(areaFor(p.loc) / 12)}:${p.brain ? 1 : 0}`).sort().join('|');
+  return projects.map((p) => `${p.id}:${p.name}:${desksFor(p)}:${Math.round(areaFor(p.loc) / 12)}:${p.brain ? 1 : 0}`).sort().join('|');
 }

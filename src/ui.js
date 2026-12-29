@@ -21,7 +21,7 @@ export function agentName(id) {
   return NAMES[h % NAMES.length];
 }
 
-export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, onLeaveBrain, onNote, onPointNote, onDelete, onProjects, onAgent, onSummon, onSendHome, onNewAgent, onHide, onTag, onBoard, onArea, where = () => '', onStyle, onPlay, themes = [], style, demo }) {
+export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, onLeaveBrain, onNote, onPointNote, onDelete, onProjects, onAgent, onSummon, onSendHome, onNewAgent, onHide, onTag, onName, onBoard, onArea, where = () => '', onStyle, onPlay, themes = [], style, demo }) {
   const root = document.getElementById('ui');
   root.innerHTML = `
     <header class="brand card">
@@ -135,7 +135,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
   }
   panel.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]');
-    if (act) { e.stopPropagation(); if (act.dataset.act === 'call') onSummon(act.dataset.id); else if (act.dataset.act === 'home') onSendHome?.(act.dataset.id); else if (act.dataset.act === 'new') onNewAgent(); else if (act.dataset.act === 'tag') onTag(act.dataset.id, act); else onAgent(act.dataset.id); return; }
+    if (act) { e.stopPropagation(); if (act.dataset.act === 'call') onSummon(act.dataset.id); else if (act.dataset.act === 'home') onSendHome?.(act.dataset.id); else if (act.dataset.act === 'new') onNewAgent(); else if (act.dataset.act === 'tag') onTag(act.dataset.id, act); else if (act.dataset.act === 'name') onName(act.dataset.id, act); else onAgent(act.dataset.id); return; }
     if (e.target.closest('.board-btn')) onBoard();
     else if (e.target.closest('.brain-btn')) onBrain();
     else if (e.target.closest('.up-btn')) onLeaveBrain();
@@ -174,7 +174,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
       panel.classList.add('show');
       paint(panel, `
         <button class="back">${icon('back', { size: 14 })} ${say('See the whole HQ')} <kbd>Esc</kbd></button>
-        <h2>${esc(project.name)}</h2>
+        <h2>${esc(project.name)} <button class="tagedit" data-act="name" data-id="${esc(project.id)}" title="${say('Change its name in the city')}" aria-label="${say('Change its name in the city')}">${icon('edit', { size: 14 })}</button></h2>
         <p class="path">${esc(project.path)}</p>
         <div class="meta">
           <span title="${project.loc == null ? '' : say('{a} in git · {b} not in git', { a: fmt(project.locTracked || 0), b: fmt(project.locIgnored || 0) })}"><b>${project.loc == null ? '…' : fmt(project.loc)}</b> ${say('lines')}${project.locIgnored ? ` <i class="ign">${say('({a} not in git)', { a: fmt(project.locIgnored) })}</i>` : ''}</span>

@@ -1,6 +1,6 @@
 import { fromAnother, inAccount } from './accounts.js';
 import { icon } from './icons.js';
-import { lang, locale, say, ts } from './i18n.js';
+import { lang, say, ts } from './i18n.js';
 import { api } from './modals.js';
 import { logo, providerOf, readOnlyAgent } from './providers.js';
 import { agentName } from './ui.js';
@@ -53,7 +53,7 @@ export function runView(run) {
   const steps = run.steps || [], completed = steps.filter((s) => s.status === 'done').length;
   const { error: reason } = run;
   return `<article class="coord-run" data-run-status="${esc(run.status)}">
-    <header class="coord-run-head"><h3>${icon('chat')} ${say('Project conversation')}</h3>${badge(run.status)}</header>
+    <header class="coord-run-head"><h3>${icon('chat')} ${say('Project conversation')}</h3>${run.answeredBy ? say('Answered') : badge(run.status)}</header>
     <div class="coord-goal"><strong>${say('Your request')}</strong><p>${esc(run.text)}</p></div>
     ${steps.length ? `<section class="coord-steps"><header><h4>${say('Team progress')}</h4><span>${say('{done} of {total} steps', { done: completed, total: steps.length })}</span></header>
       <progress aria-label="${say('Team progress')}" max="${steps.length}" value="${completed}"></progress>
@@ -70,15 +70,67 @@ export function runView(run) {
   </article>`;
 }
 
+// Old saved requests have no thread id. Do not infer relationships from private prompt history.
+export function threads(runs) {
+  const groups = new Map();
+  for (const run of runs) {
+    const key = run.threadId || run.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(run);
+  }
+  return [...groups.values()];
+}
+
+const waiting = (r) => r.status === 'needs_input' && !r.answeredBy;
+const title = (r) => r.text.replace(/\s+/g, ' ').trim().slice(0, 80);
+export function relatedRequest(runs, text) {
+  const terms = (s) => new Set(s.toLowerCase().match(/\p{L}{4,}|\d+/gu));
+  const query = terms(text);
+  let best, score = 0;
+  const original = new Map(runs.map((r) => [r.id, r]));
+  for (const run of runs) {
+    let target = run;
+    // Grouping is visual. Follow explicit replies only, never a sibling team's question.
+    for (let i = 0; i < runs.length && original.has(target.answeredBy); i++) target = original.get(target.answeredBy);
+    if (run.text.trim() === text.trim()) return target;
+    const words = terms(run.text);
+    const common = [...query].filter((word) => words.has(word)).length;
+    const match = common / (query.size + words.size - common);
+    if (common >= 2 && match >= 0.5 && match > score) { best = target; score = match; }
+  }
+  return best;
+}
+
+export function conversationOptions(runs) {
+  return threads(runs).map((group) => {
+    const options = group.map((r) => {
+      const label = r.answeredBy ? say('Answered') : statuses[r.status];
+      return `<option value="${esc(r.id)}">${esc(label)} · ${esc(title(r))}</option>`;
+    }).join('');
+    return group.length === 1 ? options : `<optgroup label="${esc(title(group.at(-1)))}">${options}</optgroup>`;
+  }).join('');
+}
+
+export function openWork(runs, selected) {
+  return runs.map((r) => {
+    const worker = r.steps?.find((s) => s.status === 'working');
+    const note = waiting(r) ? r.result : coordinating(r.status) ? (worker?.goal || r.text) : r.pending?.join(' · ');
+    if (!note || r.answeredBy || r.id === selected) return '';
+    const owner = worker?.agentId || r.leadId;
+    const label = waiting(r) || coordinating(r.status) ? statuses[r.status] : say('Still pending');
+    return `<button type="button" data-open="${esc(r.id)}"><strong>${esc(label)} · ${esc(agentName(owner))}</strong> ${esc(title(r))} · ${esc(note.slice(0, 160))}</button>`;
+  }).join('');
+}
+
 export function mountCoordination(root, project) {
   root.innerHTML = `<aside class="coord-roster"><h3>${icon('branch')} ${say('Project team')}</h3>
     <label class="coord-field" for="coord-lead">${say('Coordinator')}</label><select id="coord-lead"></select>
     <fieldset><legend>${say('Teammates')}</legend><p class="coord-muted coord-tip">${say('Choose one to four agents.')}</p><div class="coord-members"></div></fieldset>
     </aside><div class="coord-desk"><header class="coord-toolbar"><label for="coord-history">${say('Conversation history')}</label>
     <select id="coord-history"></select><button class="btn" data-action="new">${icon('plus', { size: 14 })} ${say('New request')}</button></header>
-    <div class="coord-scroll"><div class="coord-notice" role="alert"></div><div class="coord-content"></div></div>
+    <div class="coord-scroll"><div class="coord-notice" role="alert"></div><div class="coord-open"></div><div class="coord-content"></div></div>
     <div class="coord-controls"><button class="btn danger" data-action="cancel">${icon('stop', { size: 14 })} ${say('Stop team')}</button>
-    <form class="coord-compose"><label for="coord-message"></label><textarea id="coord-message" rows="2" maxlength="4000"></textarea>
+    <form class="coord-compose"><label for="coord-message"></label><div class="coord-related"></div><textarea id="coord-message" rows="2" maxlength="4000"></textarea>
     <p class="coord-permissions">${say('Agents use your local command-line tools and may edit files and use quota. Saved permission restrictions apply.')}</p>
     <footer><small class="coord-prompt"></small><button class="btn" data-action="send" type="submit"></button></footer></form></div>
     <span class="coord-sr" role="status" aria-live="polite"></span></div>`;
@@ -95,7 +147,7 @@ export function mountCoordination(root, project) {
   const latest = () => state?.runs[0];
   const currentRun = () => viewing === 'new' ? null : state?.runs.find((run) => run.id === viewing) || latest();
   const liveRun = () => coordinating(latest()?.status);
-  const replying = () => !!currentRun() && currentRun().id === latest()?.id && currentRun().status === 'needs_input';
+  const replying = () => !!currentRun() && waiting(currentRun());
   const leadId = () => state?.leadId || project.coordination?.leadId || '';
   const member = (id) => project.agents.find((agent) => agent.id === id);
   const saveDraft = () => {
@@ -121,6 +173,10 @@ export function mountCoordination(root, project) {
     if (focused?.tagName === 'SUMMARY') el.querySelector(`[data-step="${focused.parentElement.dataset.step}"] summary`)?.focus({ preventScroll: true });
   }
   function controls() {
+    const match = !currentRun() && input.value.trim() && relatedRequest(state?.runs || [], input.value);
+    const question = match && waiting(match);
+    change('.coord-related', match ? `<button type="button" data-open="${esc(match.id)}">${question ? say('Open unanswered question') : say('View related request')} · ${esc(title(match))}</button>
+      <label><input type="checkbox" name="groupWith" value="${esc(match.id)}"> ${say('Group in history only. Sessions keep their own context.')}</label>` : '');
     const reply = replying(), text = input.value;
     const team = reply ? currentRun().team : [...selected], coordinator = reply ? currentRun().leadId : leadId();
     const ready = canStartTeam(project, coordinator, team, 'x');
@@ -152,8 +208,9 @@ export function mountCoordination(root, project) {
     $('.coord-tip').hidden = !!run;
     const runs = state?.runs || [];
     change('#coord-history', (!runs.length || !run ? `<option value="new">${say('New request')}</option>` : '') +
-      runs.map((r) => `<option value="${esc(r.id)}">${r.createdAt ? esc(new Date(r.createdAt).toLocaleDateString(locale)) + ' · ' : ''}${esc(r.text.replace(/\s+/g, ' ').slice(0, 80))}</option>`).join(''));
+      conversationOptions(runs));
     history.value = run?.id || 'new';
+    change('.coord-open', openWork(runs, run?.id));
     history.disabled = !state || !runs.length || writing;
     $('[data-action="new"]').hidden = !run || busy;
     $('[data-action="new"]').disabled = writing;
@@ -163,9 +220,9 @@ export function mountCoordination(root, project) {
     const compose = !run || reply;
     $('.coord-compose').hidden = !compose;
     $('.coord-controls').hidden = !compose && cancel.hidden;
-    $('.coord-compose label').textContent = reply ? say('Your reply') : say('Project goal');
+    $('.coord-compose > label').textContent = reply ? say('Your reply') : say('Project goal');
     input.placeholder = reply ? say('Answer the coordinator…') : say('What should the team deliver?');
-    input.disabled = !state || writing;
+    input.disabled = !state || writing || liveRun();
     change('[data-action="send"]', icon('send', { size: 15 }) + (reply ? say('Send reply') : say('Start team')));
     const nextDraft = reply ? run.id : 'new';
     if (draftFor !== nextDraft) { draftFor = nextDraft; input.value = drafts.get(draftFor) || ''; }
@@ -225,6 +282,13 @@ export function mountCoordination(root, project) {
   }
   root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   lead.addEventListener('change', () => select(lead.value));
+  root.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-open]');
+    if (!target || writing) return;
+    viewing = target.dataset.open;
+    render();
+    $('.coord-scroll').scrollTop = 0;
+  });
   history.addEventListener('change', () => { viewing = history.value; render(); });
   $('.coord-members').addEventListener('change', (e) => {
     const box = e.target;
@@ -233,6 +297,7 @@ export function mountCoordination(root, project) {
     saveDraft(); render();
   });
   input.addEventListener('input', () => {
+    if (replying()) viewing = currentRun().id; // Keep a draft bound to this question across polling updates.
     if (input.value) drafts.set(draftFor, input.value); else drafts.delete(draftFor);
     saveDraft(); controls();
   });
@@ -241,7 +306,10 @@ export function mountCoordination(root, project) {
     if (send.disabled || $('.coord-compose').hidden) return;
     const message = { text: input.value.trim(), lang, restrictions: teamRestrictions() };
     if (replying()) act('reply', { runId: currentRun().id, ...message });
-    else act('start', { leadId: leadId(), team: [...selected], ...message });
+    else {
+      const groupWith = $('input[name="groupWith"]:checked')?.value;
+      act('start', { leadId: leadId(), team: [...selected], groupWith, ...message });
+    }
   });
   $('[data-action="new"]').addEventListener('click', () => { viewing = 'new'; saveDraft(); render(); input.focus(); });
   $('[data-action="cancel"]').addEventListener('click', () => {

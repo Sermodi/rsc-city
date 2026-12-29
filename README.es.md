@@ -241,6 +241,12 @@ El coordinador reparte objetivos, contexto y criterios de aceptación. Trabajan 
 aclarar una discrepancia. Despliega un paso para consultar su informe. El coordinador revisa el conjunto y puede pedir
 hasta dos rondas de correcciones. Si te pregunta algo, responde en la misma conversación para seguir desde ese punto.
 La revisión final recoge el resultado, las pruebas que dice haber hecho el coordinador y lo que queda pendiente.
+Antes de editar, cada compañero recibe los objetivos y el estado de los demás pasos de su ronda y los informes anteriores.
+La conversación muestra las preguntas abiertas y el trabajo pendiente de otros encargos del proyecto. Puedes contestar
+una pregunta anterior cuando el equipo esté libre. Las respuestas se agrupan con su encargo. Al escribir un objetivo,
+City puede sugerir otra conversación por las palabras que tienen en común. Si aceptas agruparlas, solo cambia el
+historial. Cada sesión conserva su contexto y el otro equipo no recibe mensajes anteriores por agruparlas.
+
 City comprueba que estén los informes y las observaciones. La validez de las pruebas depende del coordinador.
 
 - Usa sesiones disponibles de Claude Code, Codex o Antigravity del mismo proyecto. Cierra otras ventanas que las estén usando.

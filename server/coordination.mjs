@@ -32,8 +32,10 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
   const reserved = (id) => held.has(id);
   const get = (project) => records[project] || { leadId: '', runs: [] };
   const summary = (project) => {
-    const { leadId, runs: [run] } = get(project);
-    return leadId ? { leadId, runId: run?.id, status: run?.status } : undefined;
+    const { leadId, runs } = get(project);
+    const run = runs[0];
+    const waiting = runs.some((r) => r.status === 'needs_input' && !r.answeredBy);
+    return leadId ? { leadId, runId: run?.id, status: run?.status, waiting } : undefined;
   };
   // Never replay an instruction just because a server was restarted.
   let recovered = false;
@@ -57,7 +59,7 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
     return a;
   }
 
-  function act({ action, project, leadId, team, text, lang, runId, restrictions }) {
+  function act({ action, project, leadId, team, text, lang, runId, restrictions, groupWith }) {
     const job = live.get(project);
     if (action === 'cancel') {
       if (!job || job.run.id !== runId) throw failure('stale');
@@ -76,13 +78,16 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
     if (!['start', 'reply'].includes(action)) throw failure('invalid');
     let previous = '', prior;
     if (action === 'reply') {
-      prior = board.runs[0];
-      if (!prior || prior.status !== 'needs_input' || prior.id !== runId) throw failure('stale');
+      prior = board.runs.find((r) => r.id === runId);
+      if (!prior || prior.status !== 'needs_input' || prior.answeredBy) throw failure('stale');
       leadId = prior.leadId;
       team = prior.team;
       lang ||= prior.lang;
       previous = [prior.previous, prior.text, prior.result].filter(Boolean).join('\n').slice(-16000);
     }
+    // A group is navigation only. Never resume another team or send it the old conversation.
+    const related = action === 'start' && groupWith ? board.runs.find((r) => r.id === groupWith) : null;
+    if (groupWith && !related) throw failure('stale');
     text = clean(text);
     if (!text || text.length > 4000) throw failure('text');
     if (!Array.isArray(team) || !team.length || team.length > 4 || new Set([leadId, ...team]).size !== team.length + 1) throw failure('busy');
@@ -97,6 +102,12 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
       members: agents.slice(1).map(({ id, provider, tag }) => ({ id, provider, tag: clean(tag).slice(0, 80) })),
       status: steps.length ? 'reviewing' : 'planning', createdAt: Date.now(), updatedAt: Date.now(), steps, restrictions: modes, result: '', tests: [], pending: [], error: '',
     };
+    if (prior) {
+      prior.answeredBy = run.id;
+      run.replyTo = prior.id;
+    }
+    const parent = prior || related;
+    if (parent) run.threadId = parent.threadId || parent.id;
     board.leadId = leadId;
     board.runs = [run, ...board.runs].slice(0, HISTORY);
     records[project] = board;

@@ -89,6 +89,15 @@
 .coord-notice { margin-bottom: 12px; }
 .coord-problem .ico { flex: none; margin-top: 1px; }
 .coord-controls { padding: 14px clamp(14px, 3vw, 38px); border-top: 1px solid var(--line); }
+.coord-open, .coord-related { max-width: 850px; margin: auto; }
+.coord-open button, .coord-related button {
+  display: block; width: 100%; background: #192535; color: #dce5ef; text-align: left;
+  border: 1px solid #364654; padding: 9px 12px; margin: 0 0 7px; border-radius: 8px;
+  line-height: 1.4; font-size: 13px; overflow-wrap: anywhere; cursor: pointer;
+}
+.coord-open button:hover, .coord-related button:hover { border-color: var(--cyan); }
+.coord-open strong { color: #ffd292; display: block; }
+.coord-related input { vertical-align: middle; }
 .coord-compose textarea { display: block; width: 100%; min-height: 54px; max-height: 22vh; resize: vertical; font-size: 14px; line-height: 1.5; }
 .coord-compose .coord-permissions { margin-top: 7px; color: #acb8cc; font-size: 12px; line-height: 1.45; }
 .coord-compose footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }

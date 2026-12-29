@@ -169,3 +169,28 @@ test('a cancelled process holds its session until the provider closes', async ()
   await wait(1);
   assert.equal(controller.reserved('front'), false);
 });
+
+test('a later request cannot hide a question or leak its context into a grouped request', async () => {
+  const { controller, run, until, calls } = setup([ask, ask, ask]);
+  controller.act({ ...data, text: 'Original request' });
+  await until('needs_input');
+  const first = run();
+  assert.throws(() => controller.act({ ...data, groupWith: 'other-project' }), { code: 'stale' });
+  controller.act({ ...data, groupWith: first.id, text: 'Another goal' });
+  await until('needs_input');
+  const second = run();
+  assert.equal(second.threadId, first.id);
+  assert.equal(controller.summary(project).waiting, true);
+  assert.equal(second.previous, '');
+  assert.doesNotMatch(calls[1].prompt, /Original request/);
+  const reply = { action: 'reply', project, runId: first.id, text: 'Use a short label' };
+  controller.act(reply);
+  await until('needs_input');
+  assert.equal(run().threadId, first.id);
+  assert.equal(run().replyTo, first.id);
+  assert.equal(first.answeredBy, run().id);
+  assert.match(calls[2].prompt, /Original request/);
+  assert.doesNotMatch(calls[2].prompt, /Another goal/);
+  assert.throws(() => controller.act(reply), { code: 'stale' });
+  assert.equal(calls.length, 3);
+});

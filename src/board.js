@@ -200,5 +200,5 @@ export function openBoardModal(project, options) {
 
   live = { id: project.id, render };
   render(project);
-  if (coordinating(project.coordination?.status) || project.coordination?.status === 'needs_input') view(true);
+  if (coordinating(project.coordination?.status) || project.coordination?.waiting || project.coordination?.status === 'needs_input') view(true);
 }

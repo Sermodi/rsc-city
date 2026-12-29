@@ -106,6 +106,10 @@ test('prompts identify the phase, limit authority and carry only the relevant pr
   }
   assert.match(planPrompt(run), /flexible/i);
   assert.match(workerPrompt(run, current), /plain text/i);
+  const work = workerPrompt({ ...run, steps: [run.steps[0], { ...flow, attempt: 1 }] }, { ...form, attempt: 1 });
+  const packet = JSON.parse(work.split('\n').at(-1));
+  assert.deepEqual(packet.teamPlan.map((s) => s.goal), [form.goal, flow.goal]);
+  assert.ok(packet.teamPlan.every((s) => !('context' in s) && !('report' in s)));
   assert.match(handoffPrompt(run, flow), /redirect/);
   assert.match(reviewPrompt(run, true), /"revise"/);
   assert.doesNotMatch(reviewPrompt(run, false), /"revise"/);

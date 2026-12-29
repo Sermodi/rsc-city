@@ -123,6 +123,7 @@ function reports(run) {
 export function planPrompt(run) {
   return prompt('PLAN', run, [
     'Coordinate the selected team. Roles are flexible. Use the member tags as hints. Assign each selected member exactly once, in execution order.',
+    'Give teammates distinct scopes. If two steps touch the same files, specify ownership and what the next member must reuse.',
     'Give each member a specific goal, the context shared with their teammates, and a concrete way to verify their deliverable.',
     'Return exactly one JSON object. Use {"action":"assign","steps":[' + stepShape + ']} with one step per selected member, or ' + ask + '.',
   ], { members: run.members.map(({ id, provider, tag }) => ({ id, provider, tag })) });
@@ -132,7 +133,12 @@ export function workerPrompt(run, step) {
   return prompt('WORK', run, [
     'Carry out this assignment. Use the earlier reports to reconcile interfaces and results. Verify your deliverable against its acceptance check.',
     'Return a plain text report of the actual changes, checks performed, observations and outstanding issues. Describe missing evidence explicitly.',
-  ], { assignment: assignment(step), priorReports: reports(run) });
+    'Check the team plan before editing. Leave other members’ assignments to them and flag overlaps in your report.',
+  ], {
+    assignment: assignment(step), priorReports: reports(run),
+    teamPlan: run.steps.filter((s) => s.attempt === step.attempt)
+      .map(({ agentId, goal, status }) => ({ agentId, goal, status })),
+  });
 }
 
 export function handoffPrompt(run, step) {

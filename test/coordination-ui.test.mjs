@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.location = { search: '' };
 globalThis.localStorage = { getItem: () => null };
-const { availableForTeam, canStartTeam, runView, teamRestrictions } = await import('../src/coordination.js');
+const { availableForTeam, canStartTeam, runView, teamRestrictions, conversationOptions, relatedRequest, openWork } = await import('../src/coordination.js');
 
 const agents = Array.from({ length: 6 }, (_, i) => ({ id: 'local-' + i, provider: 'codex', status: 'idle', cwd: '/tmp/team' }));
 const project = { path: '/tmp/team', agents };
@@ -56,4 +56,25 @@ test('team requests keep restrictive provider preferences and never forward elev
   }
   assert.deepEqual(teamRestrictions(modes({ claude: 'read-only', codex: 'plan', antigravity: 'dontAsk' })), {});
   assert.deepEqual(teamRestrictions({ getItem() { return 'invalid'; } }), {});
+});
+
+test('threads suggest an existing question without mixing unrelated work or rendering markup', () => {
+  const first = { id: 'one', leadId: 'lead', text: 'Review signup form <img>', status: 'needs_input', result: 'Label?' };
+  const next = { id: 'two', leadId: 'lead', text: 'Try again', threadId: 'one', status: 'needs_input', result: 'Size?' };
+  const other = { id: 'three', leadId: 'lead', text: 'Show orders', status: 'done', pending: ['<img>'] };
+  const runs = [other, next, { ...first, answeredBy: next.id }];
+  const sibling = { ...next, text: 'Test signup form' };
+  assert.equal(relatedRequest([sibling, first], first.text), first);
+  assert.equal(relatedRequest([sibling, first], sibling.text), sibling);
+  assert.equal(relatedRequest(runs, first.text), next);
+  assert.equal(relatedRequest(runs, 'Review signup form'), next);
+  assert.equal(relatedRequest(runs, 'Unrelated'), undefined);
+  const options = conversationOptions(runs);
+  assert.equal(options.match(/<optgroup /g).length, 1);
+  assert.doesNotMatch(options, /<img>/);
+  const open = openWork(runs);
+  assert.match(open, /Size\?/);
+  assert.doesNotMatch(open, /Label\?|<img>/);
+  assert.match(open, /&lt;img&gt;/);
+  assert.doesNotMatch(openWork(runs, 'two'), /Size\?/);
 });

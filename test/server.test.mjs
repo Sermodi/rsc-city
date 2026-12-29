@@ -18,7 +18,7 @@ const project = fs.mkdtempSync(path.join(path.dirname(ENTRY), '..', '.test-proje
 fs.mkdirSync(path.join(project, '.git')); // so that it counts as a project of yours
 const env = {
   ...process.env,
-  RSC_CITY_CLAUDE_DIR: dir('claude'), RSC_CITY_CODEX_DIR: dir('codex'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_ANTIGRAVITY_DIR: dir('gemini'), RSC_CITY_HOME: dir('home'),
+  RSC_CITY_CLAUDE_DIR: dir('claude'), RSC_CITY_CODEX_DIR: dir('codex'), RSC_CITY_ANTIGRAVITY_DIR: dir('gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: dir('hermes'), RSC_CITY_HOME: dir('home'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: dir('config'),
   PATH: dir('bin'), // nothing else: your claude or your codex is never launched, not even by mistake
 };
 
@@ -122,6 +122,29 @@ test('a log with an odd line and a note with a stray % are read all the same', a
   assert.equal(graph.links.length, 1);
 });
 
+test('a project has the name you give it, and without one, that of its folder', async () => {
+  const seen = async () => JSON.parse((await ask(port, '/api/state')).text).projects[0];
+  const { path: known, folder } = await seen();
+  const call = (body, headers = { 'x-rsc-token': token }) => ask(port, '/api/project/name', { method: 'POST', headers, body: JSON.stringify(body) });
+  const until = async (name) => { for (let i = 0; i < 100 && (await seen()).name !== name; i++) await new Promise((ok) => { setTimeout(ok, 50); }); return (await seen()).name; };
+  const kept = () => JSON.parse(fs.readFileSync(path.join(env.RSC_CITY_HOME, 'state.json'), 'utf8')).names;
+  assert.equal(folder, path.basename(known));
+  assert.equal((await seen()).name, folder);
+  assert.equal(JSON.parse((await call({ project: known, name: '  My\n  shop ' })).text).name, 'My shop');
+  assert.equal(await until('My shop'), 'My shop');
+  assert.deepEqual([(await seen()).path, (await seen()).folder], [known, folder], 'only the name changes');
+  assert.deepEqual(kept(), { [known]: 'My shop' });
+  assert.equal(JSON.parse((await call({ project: known, name: 'x'.repeat(99) })).text).name.length, 40);
+  for (const name of ['', folder, null]) {
+    await call({ project: known, name: 'Other' });
+    assert.equal(JSON.parse((await call({ project: known, name })).text).name, folder);
+    assert.deepEqual(kept(), {}, 'there is nothing to keep');
+  }
+  assert.equal(await until(folder), folder);
+  assert.equal((await call({ project: '/not/here', name: 'x' })).status, 404);
+  assert.equal((await call({ project: known, name: 'x' }, {})).status, 403);
+});
+
 test('a body that is not an object does not bring the server down', async () => {
   for (const body of ['null', '3', '"x"', '{']) {
     assert.equal((await ask(port, '/api/agent/send', { method: 'POST', headers: { 'x-rsc-token': token }, body })).status, 400);
@@ -214,6 +237,42 @@ test('started twice: it says the city is already open, and does not break', () =
   const r = spawnSync(process.execPath, [ENTRY, '--port', String(port), '--no-open'], { env, encoding: 'utf8', timeout: 8000 });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, new RegExp(`already open at http://localhost:${port}`));
+});
+
+// a city of its own, started with these options and variables: what its page says, and what it writes in the terminal
+async function cityWith(args, extra = {}) {
+  const at = await freePort(), run = spawn(process.execPath, [ENTRY, '--port', String(at), '--no-open', ...args], { env: { ...env, ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let err = ''; run.stderr.on('data', (c) => { err += c; });
+  try {
+    await new Promise((ok, ko) => { run.stdout.once('data', ok); run.once('exit', () => ko(new Error(`the server does not start: ${err}`))); });
+    const again = spawnSync(process.execPath, [ENTRY, '--port', String(at), '--no-open'], { env, encoding: 'utf8', timeout: 8000 });
+    return { page: (await ask(at, '/')).text, demo: (await ask(at, '/?demo&office=0')).text, err, again: again.stdout };
+  } finally { const gone = new Promise((ok) => run.once('close', ok)); run.kill(); await gone; }
+}
+const inOffice = (page) => /window\.RSC_OFFICE=true/.test(page);
+
+test('office mode: with --office or its variable the page is told, whatever the address says', async () => {
+  for (const [args, extra] of [[['--office'], {}], [[], { RSC_CITY_OFFICE: '1' }], [[], { RSC_CITY_OFFICE: 'True' }], [['--office'], { RSC_CITY_OFFICE: '0' }]]) {
+    const { page, demo, err, again } = await cityWith(args, extra);
+    assert.ok(inOffice(page) && inOffice(demo), JSON.stringify([args, extra]));
+    assert.equal(err, '');
+    assert.match(again, /already open/); assert.match(again, /in office mode/, 'started again without it, it says which mode is open');
+  }
+});
+
+test('without office mode the page is the usual one', async () => {
+  assert.equal(inOffice((await ask(port, '/')).text), false);
+  for (const v of ['', '0', 'false', 'no', 'off']) {
+    const { page, err, again } = await cityWith([], { RSC_CITY_OFFICE: v });
+    assert.equal(inOffice(page), false, `"${v}"`);
+    assert.equal(err, ''); assert.doesNotMatch(again, /office mode/);
+  }
+});
+
+test('an odd value in RSC_CITY_OFFICE turns office mode on, and says so', async () => {
+  const { page, err } = await cityWith([], { RSC_CITY_OFFICE: 'perhaps' });
+  assert.ok(inOffice(page));
+  assert.match(err, /RSC_CITY_OFFICE.*perhaps/);
 });
 
 test('with another program on the port, it says how to choose another one', async () => {

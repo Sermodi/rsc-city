@@ -13,6 +13,7 @@ const dirs = (key) => ['first', 'missing', 'second', 'first'].map((d) => at(key,
 Object.assign(process.env, {
   HOME: home, USERPROFILE: home, RSC_CITY_HOME_PROJECT: 'home', RSC_CITY_HOME: at('city'),
   RSC_CITY_CLAUDE_DIR: dirs('claude'), RSC_CITY_CODEX_DIR: dirs('codex'),
+  RSC_CITY_HERMES_DIR: at('hermes'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: at('config'),
   RSC_CITY_COPILOT_DIR: at('copilot'), RSC_CITY_ANTIGRAVITY_DIR: at('agy'), PATH: at('empty'),
 });
 const { collect, knownProject } = await import('../server/collect.mjs');
@@ -135,11 +136,16 @@ test('without the opt-in the personal folder is never exposed as a project', asy
 });
 
 test('a missing primary log never makes its duplicate a deletion target', async () => {
-  const { remove } = await import('../server/agents.mjs');
+  const { remove, send } = await import('../server/agents.mjs');
   fs.unlinkSync(at('claude', 'first', 'project', 'same-session.jsonl'));
   await collect();
   const copy = at('claude', 'second', 'project', 'same-session.jsonl');
   await assert.rejects(remove('claude', 'same-session'), /Read-only session/);
+  for (const provider of ['copilot', 'claude']) {
+    const events = [];
+    send({ provider, id: 'same-session', cwd: project, text: 'test' }, (e) => events.push(e), () => {});
+    assert.equal(events[0].text, 'Read-only session');
+  }
   assert.ok(fs.existsSync(copy));
   assert.equal((await history('claude', 'same-session')).messages[0].text, 'second');
 });

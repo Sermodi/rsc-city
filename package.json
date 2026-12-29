@@ -1,17 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.17.0",
+  "version": "0.24.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Follow GitHub Copilot CLI sessions and read their conversations in City.",
-      "Combine Claude Code or Codex session folders, including Windows and WSL. Extra sources are read-only.",
-      "Optionally group sessions started in your home directory under a name of your choice."
+      "The agents of Hermes live in the city too: you see what they do and read their conversation.",
+      "For now you can only watch them. The city never writes in the database of Hermes."
     ],
     "es": [
-      "Sigue las sesiones de GitHub Copilot CLI y lee sus conversaciones en City.",
-      "Combina carpetas de sesiones de Claude Code o Codex, incluso de Windows y WSL. Las fuentes adicionales son de solo lectura.",
-      "Si quieres, agrupa las sesiones iniciadas en tu carpeta personal con el nombre que elijas."
+      "Los agentes de Hermes también viven en la ciudad: ves lo que hacen y lees su conversación.",
+      "Por ahora solo los puedes mirar. La ciudad nunca escribe en la base de datos de Hermes."
     ]
   },
   "type": "module",

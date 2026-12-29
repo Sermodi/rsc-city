@@ -410,9 +410,9 @@ export function createLife(city, ctx, data) {
   };
   bus.mover = { x: 0, z: 0, hx: 1.3, hz: 1.3 };
 
-  // ---------- elevated train (not in medieval): viaduct one block behind the campus ----------
+  // ---------- elevated train (not in medieval): viaduct one block behind the campus, if there is one ----------
   let train = null, viaduct = null;
-  if (theme !== 'medieval') {
+  if (theme !== 'medieval' && city.E) {
     const z = city.roadZ(city.E - 1), x0 = city.roadX(0) - 4, x1 = city.roadX(city.n) + 4, H = 7.2;
     const b = new Baker();
     const beam = theme === 'space' ? 0xe3e7ee : theme === 'mars' ? 0x55585e : 0xb7b1a6;

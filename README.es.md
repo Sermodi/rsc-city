@@ -11,7 +11,7 @@
 <p><strong>Mira trabajar a tus agentes de Claude Code, Codex y Antigravity. Y mándales trabajo sin salir de ahí.</strong></p>
 
 <p>
-<img src="https://img.shields.io/badge/Claude%20Code%20%2B%20Codex%20%2B%20Antigravity-38E1FF?style=for-the-badge&labelColor=0B0F17" alt="Claude Code, Codex y Antigravity">
+<img src="https://img.shields.io/badge/Claude%20Code%20%2B%20Codex%20%2B%20Antigravity%20%2B%20Hermes-38E1FF?style=for-the-badge&labelColor=0B0F17" alt="Claude Code, Codex, Antigravity y Hermes">
 <img src="https://img.shields.io/badge/three.js-3D%20en%20el%20navegador-38E1FF?style=for-the-badge&labelColor=0B0F17" alt="three.js, 3D en el navegador">
 <img src="https://img.shields.io/badge/100%25-local-8B5CF6?style=for-the-badge&labelColor=0B0F17" alt="100 % local">
 <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-8B5CF6?style=for-the-badge&labelColor=0B0F17" alt="Licencia MIT"></a>
@@ -48,18 +48,18 @@ Y tú no lo sabes, porque estás mirando el tercero.
 | :--- | :--- |
 | Vas de ventana en ventana para saber quién ha terminado | Te llega una notificación, con lo que dice |
 | Un agente espera tu permiso y nadie se entera | Levanta la mano en rojo |
-| Claude Code por un lado, Codex por otro y Antigravity por otro | Todos en la misma sede, cada uno con su logo |
+| Claude Code por un lado, Codex por otro, Antigravity o Hermes por otro | Todos en la misma sede, cada uno con su logo |
 | No recuerdas a qué se dedicaba cada sesión | Cada agente lleva su etiqueta: Frontend, Tests, Pagos… |
 | Tienes que esperar a que acabe para darle lo siguiente | Se lo dejas en cola y lo empieza al terminar |
 | No sabes qué hay escrito en la wiki del proyecto | Bajas al cerebro y la recorres en un grafo |
 
-No instala nada en tus agentes ni cambia su configuración. Lee los registros que Claude Code, Codex y Antigravity ya escriben en tu disco.
+No instala nada en tus agentes ni cambia su configuración. Lee los registros que Claude Code, Codex y Antigravity ya escriben en tu disco, y la base de datos de Hermes en solo lectura: nunca escribe ahí.
 También puedes seguir las sesiones de GitHub Copilot CLI en modo de solo lectura.
 
 ## Arrancar
 
 Necesitas [Node.js](https://nodejs.org) 18 o posterior y un navegador con WebGL. Para que haya alguien en la sede, haber usado
-Claude Code, Codex, Antigravity o GitHub Copilot CLI en los últimos tres días.
+Claude Code, Codex, Antigravity, Hermes o GitHub Copilot CLI en los últimos tres días.
 
 **Pégale esto a tu agente:**
 
@@ -105,15 +105,23 @@ A mano: cierra la ciudad y ejecuta `npx rsc-city@latest`. Lo que trae cada una e
 
 La carpeta en la que trabaja el agente decide su zona. Si la carpeta está dentro de un repo de git, cuenta el repo entero.
 Sus worktrees también, estén donde estén: van a la zona del repo del que salen. (Los de un
-repo «bare», que no tiene carpeta principal, no: cada uno es un proyecto, salvo que esté dentro de su `.worktrees/`.)
+repo «bare», que no tiene carpeta principal, no: cada uno es un proyecto, salvo que esté dentro de su `.worktrees/`.) Si borras un
+worktree que estaba al lado de su repo, sus sesiones siguen en esa zona. La ciudad lo sabe por la dirección del repo, si la
+sesión la guardó, o por el nombre (`tienda-fix` era de `tienda`).
 
 - **Más código, más sitio.** La zona crece con la raíz cuadrada de las líneas, así que un proyecto enorme no se come el
   edificio. Las grandes tienen además armarios de servidores al fondo.
 - **Qué líneas cuentan.** Todo el código de la carpeta, también el que git ignora. Se saltan dependencias, compilados y
   temporales (`node_modules`, `.venv`, `dist`, `tmp`…), los repos que haya dentro y los ficheros de más de 512 KB.
+- **El nombre lo pones tú.** Una zona se llama como su carpeta. Con el lápiz que tiene al lado le pones otro (hasta 40 caracteres), que es el que
+  ves en toda la ciudad. La carpeta no cambia y, si lo dejas vacío, vuelve a llamarse como ella.
 - **Una mesa por agente**, y siempre alguna libre para el siguiente.
 - **Un grupo de mesas por copia de trabajo.** Si alguien trabaja en un worktree de git, sus mesas tienen una alfombra de su color y
   un cartel con la rama. Cuentan los ficheros que toca, no la carpeta donde lo abriste. Si cambia de copia, cambia de mesa.
+- **Varias cuentas de Claude.** Si usas más de una en el mismo ordenador, cada una con su copia de Claude Desktop, cada agente de
+  Claude lleva el nombre y el color de su cuenta, y encima de los proyectos eliges ver una o todas. El nombre sale de la carpeta de
+  esa copia: `Claude-Trabajo` es «Trabajo». Lo que envías desde la ciudad sale siempre con la cuenta de la terminal, así que pregunta
+  antes de escribir a una sesión de otra, salvo que la tengas abierta en una ventana conectada.
 - **Un subagente es una pantalla más** en la mesa de quien lo lanzó. Cuantos más lanza, más grande es su muro de monitores.
 
 ### Los agentes: qué significa cada color
@@ -134,7 +142,7 @@ pases, rebotes y marcador. En el skatepark van de rampa en rampa, con sus trucos
 - **Llamar** hace que vuelva a su mesa y te abre su chat.
 - **A casa** lo saca del edificio. Vuelve cuando se pone a trabajar o cuando le llamas.
 - **La papelera**, en la lista de la izquierda al señalar a un agente, lo borra. Pregunta en la misma fila, y su sesión va a la
-  papelera. Uno de Antigravity solo sale de la ciudad: su conversación se queda en Antigravity.
+  papelera. Uno de Antigravity o de Hermes solo sale de la ciudad: su conversación se queda en su programa.
 - **La etiqueta** dice a qué se dedica (hasta 28 letras). Se pone al crearlo y se cambia con el lápiz. Le sigue aunque limpies
   su contexto.
 
@@ -161,6 +169,7 @@ Haz clic en su nombre, en la persona o en «Hablar». Escribes y el mensaje sigu
 - **Dictar y escuchar.** El micrófono escribe lo que dices, en el idioma de la pantalla, y necesita Chrome o Edge. «Voz» lee en alto las respuestas.
 - **Skills y MCPs.** A la derecha ves los que tiene. Tras el primer mensaje, también si cada MCP está conectado.
 - **Limpiar contexto** abre una sesión nueva en la misma carpeta y esconde la anterior.
+- **Agrándala.** El botón que hay junto a la cruz hace que la ventana ocupe casi toda la página. La ciudad lo recuerda para el siguiente chat.
 - **Cerrar la ventana no lo para.** Lo paran el botón de parar y cerrar la ciudad entera con `Ctrl+C`.
 - **«Nuevo agente»**, en el panel de cada zona, abre una sesión de Claude Code, de Codex o de Antigravity desde cero.
 
@@ -176,18 +185,24 @@ Haz clic en su nombre, en la persona o en «Hablar». Escribes y el mensaje sigu
 | **Bypass** | Codex | **Todo, sin aislamiento** | `--dangerously-bypass-approvals-and-sandbox` |
 | Auto, Aceptar cambios, Plan | Antigravity | Lo que permite cada modo de `agy` | `--mode auto`, `accept-edits`, `plan` |
 | **Bypass** | Antigravity | **Todo, sin preguntar** | `--dangerously-skip-permissions` |
+| Solo mirar | Hermes | Nada: la ciudad lee su base de datos y nunca escribe en ella | no se lanza nada |
 
 **Si tienes ese agente abierto en una ventana,** en una terminal o en VS Code, tu mensaje va a esa ventana y es ella la que se mueve.
-Si está ocupada, lo lee cuando acaba. Va con el modelo y el modo que tenga la ventana. El chat de la ciudad enseña la misma conversación
+Si está ocupada, lo lee cuando acaba; Claude Code, a mitad del turno. Va con el modelo y el modo que tenga la ventana. El chat de la ciudad enseña la misma conversación
 en directo, escribas aquí o allí.
 
 - **Codex** no necesita nada. Tarda como mucho unos 10 segundos.
 - **Antigravity** no tiene forma de pasar un mensaje a una ventana. La ciudad lanza su programa de terminal, `agy`, en la misma
   conversación. Si no lo tienes, un aviso te dice cómo instalarlo. Si la aplicación está abierta en esa conversación, espera a que acabe.
   Lo que puede hacer sin preguntar depende de los ajustes de tu Antigravity: con los permisos en Auto, ejecuta los comandos directamente.
+- **Hermes:** a sus agentes, por ahora, solo los puedes mirar. La ciudad lee su base de datos y nunca escribe en ella: ves lo que hacen y
+  su conversación, y para escribir a uno usas el propio Hermes.
 - **Claude Code** necesita un complemento pequeño de la ciudad. El chat te lo ofrece con un botón, **Conectar mis ventanas**, y se pone
   en tu Claude Code para todos tus proyectos. Las ventanas que abras después ya lo llevan. En las que estaban abiertas, escribe
-  `/reload-plugins`. Hace falta Claude Code 2.1.287 o posterior. Para quitarlo: `claude plugin uninstall city-inbox@rsc-city`.
+  `/reload-plugins`. Hace falta Claude Code 2.1.287 o posterior. Desde la 2.1.333, lo que escribes en el chat entra en el turno en
+  marcha, como si pulsaras Intro en la ventana; antes, espera a que el turno acabe. Una tarjeta del tablón siempre espera. Cuando la
+  ciudad trae un complemento más nuevo que el tuyo, el chat ofrece **Actualizar**; después escribe `/reload-plugins` en las ventanas que
+  estaban abiertas. Para quitarlo: `claude plugin uninstall city-inbox@rsc-city`.
 
 > Sin el complemento, la ciudad lanza otro Claude Code sobre la misma sesión, como siempre: tu ventana abierta no se entera. Si el agente
 > está trabajando en ese momento, tu mensaje va a una copia de la sesión.
@@ -394,6 +409,7 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `--port N` | Cambia el puerto. Por defecto, 4317 |
 | `--no-open` | No abre el navegador |
 | `--no-updates` | Nunca pregunta a npm si hay una versión nueva |
+| `--office` | Modo oficina: la ciudad sin el juego |
 | `--version` | Dice qué versión es |
 | `--help` | Muestra la ayuda |
 
@@ -407,8 +423,11 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_COPILOT_DIR` | `~/.copilot/session-state` | Sesiones de Copilot CLI. Respeta `COPILOT_HOME` si no indicas otra ruta |
 | `RSC_CITY_HOME_PROJECT` | Desactivado | Nombre del grupo de sesiones iniciadas en tu carpeta personal |
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Dónde están las de Antigravity: la aplicación, el IDE y `agy` |
+| `RSC_CITY_HERMES_DIR` | `~/.hermes` | Dónde están las de Hermes: su base de datos y la de los perfiles |
+| `RSC_CITY_DESKTOP_DIRS` | Toda carpeta `Claude*` donde el sistema guarda los datos de las aplicaciones | Las carpetas de tus copias de Claude Desktop, para distinguir las cuentas. Separadas por `:` (`;` en Windows). Vacía: no busca |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Dónde guarda la ciudad lo suyo |
 | `RSC_CITY_INTERVAL_MS` | `2000` | Cada cuántos milisegundos lee los registros |
+| `RSC_CITY_OFFICE` | `0` | Con `1`, lo mismo que `--office` |
 | `RSC_CITY_REGISTRY` | `https://registry.npmjs.org` | Dónde busca versiones nuevas, si usas una copia de npm |
 
 **Varias carpetas y WSL.** Para ver las sesiones de Codex de Linux y de Windows en la misma ciudad, sustituye `Alex` por tu usuario de Windows. Usa `:` en Linux, WSL y macOS, y `;` en Windows. Funciona también con `RSC_CITY_CLAUDE_DIR`.
@@ -420,6 +439,9 @@ RSC_CITY_CODEX_DIR="$HOME/.codex/sessions:/mnt/c/Users/Alex/.codex/sessions" RSC
 Pon primero la carpeta que usa tu programa local. Si se repite una sesión, gana la primera carpeta que la contiene. Las demás fuentes y Copilot CLI permiten consultar actividad e historial, sin enviar mensajes, asignar tareas ni borrar conversaciones. City lee los eventos locales de Copilot y usa los datos de su espacio de trabajo cuando falta la ruta.
 
 **Casa** mantiene juntas las sesiones iniciadas en tu carpeta personal aunque luego cambien de directorio. Es de solo lectura y City no recorre esa carpeta para contar código. Si omites la variable se mantiene el filtro habitual. La raíz del sistema siempre queda fuera.
+**Modo oficina.** `npx rsc-city --office` arranca la ciudad para trabajar: sin modo juego, Páramo, látigo ni pistola, y sin sus
+botones ni sus teclas. El chat, el tablón, el cerebro, los proyectos y la papelera son los mismos, y quien está libre sigue yendo al
+café, a la cancha o al skatepark. La ciudad acaba en la calle que rodea la sede y las casas, sin barrios alrededor. Se elige al arrancar, no en la página. No es un candado: quien arranca la ciudad puede no ponerlo.
 
 **En la dirección**, y se pueden combinar: `http://localhost:4317/?demo&style=mars&hour=22`
 
@@ -484,7 +506,7 @@ el chat.
 
 | Sitio | Qué hay |
 | :--- | :--- |
-| `~/.rsc-city/state.json` | Etiquetas, tablones, agentes escondidos y datos de las últimas 300 sesiones con las que hablaste desde la ciudad |
+| `~/.rsc-city/state.json` | Etiquetas, nombres de proyectos, tablones, agentes escondidos y datos de las últimas 300 sesiones con las que hablaste desde la ciudad |
 | `~/.rsc-city/trash/` | Las sesiones de los agentes borrados. Las que borraste con una versión anterior siguen en `~/.rsc-city/papelera/` |
 | `~/.rsc-city/windows/` | El último mensaje para cada ventana de Claude Code y qué fue de él. Lo que nadie toca en 3 días se borra |
 | `~/.rsc-city/attachments/` | Una copia de los archivos que adjuntas en el chat, solo para tu usuario. Cada una se borra a los 30 días, la siguiente vez que arranca la ciudad |
@@ -596,8 +618,10 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `index.mjs` | Arranca, sirve la página y abre el navegador |
 | `api.mjs` | La API: estado, eventos y acciones con clave |
 | `collect.mjs` | Lee los registros y deduce proyectos, agentes y estados |
+| `accounts.mjs` | De qué cuenta de Claude es cada sesión |
 | `gist.mjs` | Resume lo que dice un agente para las notificaciones |
 | `antigravity.mjs` | Dónde guarda Antigravity sus conversaciones, qué dicen sus líneas y dónde está `agy` |
+| `hermes.mjs` | Dónde Hermes guarda sus conversaciones, en solo lectura, y qué dicen sus filas |
 | `agents.mjs` | Lanza un agente, lo para, lo borra; sus skills y MCPs |
 | `history.mjs` | Su conversación, por páginas, y qué ejecutó, respondió y cambió cada paso |
 | `windows.mjs`, `inbox/` | Lleva tu mensaje a la ventana que tienes abierta, y el complemento de Claude Code |
@@ -607,18 +631,20 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `tasks.mjs` | Tablones, encargos y colas |
 | `code.mjs` | Cuenta las líneas de código |
 | `brain.mjs` | Lee la wiki y monta el grafo |
+| `office.mjs` | Si la ciudad arranca sin el juego |
 | `state.mjs` | La clave de cada arranque y `~/.rsc-city` |
 | `update.mjs` | Pregunta a npm por la última versión y cambia a ella |
 | **`src/`** | |
 | `main.js` | La escena, la cámara y el paso de estados a animaciones |
 | `hq/` | La sede: plano, muebles, cancha, pantallas y colores |
 | `copies.js` | Las copias de trabajo: su color y quién se sienta dónde |
+| `accounts.js` | Las cuentas de Claude: su color, el filtro y la pregunta antes de escribir a otra |
 | `crew.js` | Dónde va cada agente y su nombre flotante |
 | `ui.js`, `modals.js` | Paneles, chat, proyectos y ficha de nota |
 | `chatlog.js`, `attach.js` | La conversación del chat, con sus pasos, y los archivos que adjuntas |
 | `i18n.js`, `i18n/es.js` | El idioma y el catálogo español |
 | `markdown.js` | Pinta el texto de agentes y notas sin que pueda ejecutar nada |
-| `board.js`, `tasks.js`, `tags.js` | Tablón y etiquetas |
+| `board.js`, `tasks.js`, `tags.js` | Tablón, etiquetas y nombres de proyectos |
 | `basement.js` | La sala del cerebro |
 | `themes/` | Los cuatro estilos y el Páramo |
 | `sky.js` | El cielo de cada estilo, fijo al mundo |
@@ -627,6 +653,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `skate/` | El skatepark: su forma, cómo se mueve una tabla, los trucos, cómo patinan los agentes y lo que ves |
 | `giants/` | Los dos gigantes: cuándo vienen, cómo va la pelea y sus modelos |
 | `fly/` | El helipuerto: cómo se mueve un aparato en el aire, y el helicóptero, la nave, el convertiplano y el dragón |
+| `office.js` | El modo oficina, visto desde la página |
 | `play.js`, `play/` | Modo juego: armas, conducción, policía, tráfico y bandas |
 | `world.js`, `world/` | Terreno sin fin. Lo usa el Páramo |
 | `whip.js`, `kill.js` | Látigo y pistola |
@@ -659,12 +686,14 @@ Es interna y puede cambiar. Las rutas con clave piden la cabecera `x-rsc-token`.
 | `GET /api/attach?id=&name=` | Sí | Ese archivo |
 | `POST /api/agent/send` | Sí | Manda un mensaje; responde por líneas JSON |
 | `POST /api/inbox/install` | Sí | Instala el complemento en Claude Code |
+| `POST /api/inbox/update` | Sí | Lo actualiza al que trae esta ciudad |
 | `POST /api/agent/stop` | Sí | Para a un agente lanzado desde la ciudad |
 | `POST /api/agent/tag` | Sí | Pone su etiqueta |
 | `POST /api/agent/delete` | Sí | Lo mueve a la papelera |
 | `POST /api/agent/restore` | Sí | Lo recupera |
 | `GET /api/trash` | Sí | Agentes escondidos o borrados |
 | `POST /api/task` | Sí | Tarjetas: `add`, `edit`, `move`, `delete`, `start` |
+| `POST /api/project/name` | Sí | Pone el nombre de un proyecto en la ciudad |
 | `POST /api/open` | Sí | Abre la carpeta en VS Code, la terminal o el Finder |
 | `GET /api/mem` | Sí | Memoria del servidor y del ordenador |
 | `GET /api/update` | Sí | Esta versión, la última y lo que trae |

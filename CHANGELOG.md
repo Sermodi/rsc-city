@@ -5,11 +5,116 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.24.0 (2026-12-29)
+
+The agents of Hermes live in the city too. For now, you can only watch them. Thanks to @nicolasramos.
+
+**New**
+
+- **You see what they do,** in the zone of their project: who is working, who is asking you something and who has finished. Their subagents are one more screen each.
+- **You read their conversation** in the chat, with each step and what it answered.
+- **All your profiles.** The city reads `~/.hermes/state.db` and the one of each profile. `RSC_CITY_HERMES_DIR` sets another folder.
+
+**Good to know**
+
+- The city never writes in the database of Hermes. To write to one of its agents, use Hermes itself.
+- It needs Node.js 22.13 or later, or the `sqlite3` program.
+
+## v0.23.0 (2026-12-29)
+
+If you use several Claude accounts on the same computer, the city tells them apart. Thanks to @Sermodi.
+
+**New**
+
+- **Whose each agent is.** Each Claude agent carries the name and the colour of its account, and above the projects you choose to see one or all of them. The
+  name comes from the folder of each copy of Claude Desktop: `Claude-Work` is "Work".
+- **It asks before writing to another account.** What you send from the city goes out with the account of the terminal, so it asks once for each session.
+
+**Good to know**
+
+- With a single account, nothing changes.
+- The city only takes the ids of the sessions from Claude Desktop, and the identifiers of your accounts do not reach the page.
+
+## v0.22.0 (2026-12-29)
+
+Office mode: the city without its game, to use it at work. Thanks to @Sermodi.
+
+**New**
+
+- **`npx rsc-city --office`,** or `RSC_CITY_OFFICE=1` to leave it set on a computer. Without play mode, the Wasteland, the whip or the gun, and without their
+  buttons or their keys.
+- **The rest is the same:** the chat, the board, the brain, the projects and the bin.
+- **A smaller island.** The city ends at the street that goes round the headquarters and the houses, so there is much less to draw.
+
+**Good to know**
+
+- It is not a lock: whoever starts the city can leave the option out.
+
+## v0.21.1 (2026-12-29)
+
+- When you delete a git worktree that was next to its project, its sessions stay in the zone of that project instead of leaving an empty zone. The city knows it by
+  the address of the repository, if the session kept it, or by the name: `shop-fix` was of `shop`. Thanks to @Sermodi.
+
+## v0.21.0 (2026-12-29)
+
+- A button next to the cross makes the chat window almost as big as the page, and the city remembers it for the next chat. On a phone, where the chat already
+  takes the whole screen, it is not there. Thanks to @Sermodi.
+
+## v0.20.0 (2026-12-29)
+
+You can answer your agents from the phone. Thanks to @lbosch-del.
+
+**New**
+
+- **The chat takes the whole screen of the phone,** and the keyboard leaves the box and the Send button in view.
+- **Return adds a line** on a touch screen. To send, tap the button.
+- **A button opens the details of the agent:** its path, its actions, its skills and its MCPs.
+
+**Good to know**
+
+- The city still answers only on your computer. To reach it from the phone you need your own private way in, such as an SSH tunnel.
+
+## v0.19.0 (2026-12-29)
+
+- The chat shows the project next to the name of the agent, at the same size, so you see at a glance which one you are writing to. In a narrow window, the
+  buttons go under the names. Thanks to @heydjbcn.
+
+## v0.18.0 (2026-12-29)
+
+You can give a project the name you want in the city. Thanks to @Sermodi.
+
+**New**
+
+- **The pencil next to the name,** in the panel of the zone. Write another one, up to 40 characters, and you see it all over the city: the sign, the lists,
+  the board, the chat and the notifications.
+- **The folder does not change.** Leave the name empty, or press "Use the name of the folder", and that one comes back.
+
 ## v0.17.0 (2026-12-29)
 
-- Follow GitHub Copilot CLI sessions and read their conversations in City.
-- Combine Claude Code or Codex session folders, including Windows and WSL. Extra sources are read-only.
-- Optionally group sessions started in your home directory under a name of your choice.
+What you write in the chat goes into the turn that is running. Thanks to @heydjbcn.
+
+**New**
+
+- **It no longer waits for the turn to end.** If Claude Code is open in a window and busy, your message goes in at its next step, like pressing Enter
+  in that window. It needs Claude Code 2.1.333 or later; an older one waits, as before.
+- **Cards still wait.** A card from the board is another job, so it goes in when the turn ends.
+
+**What you have to do**
+
+- The plugin of the city goes from 1.0.0 to 1.1.0. If you have the old one, the chat offers **Update**. Then type `/reload-plugins` in the windows
+  you already had open.
+
+## v0.16.6 (2026-12-29)
+
+- In the Projects window, the buttons of a card stay inside it, long names wrap, and the header fits in a narrow window. Thanks to @heydjbcn.
+
+## v0.16.5 (2026-12-29)
+
+- A long line in the chat (a command, a path or a table) no longer pushes the skills and MCPs out of the window. Thanks to @Sermodi.
+
+## v0.16.4 (2026-12-29)
+
+- On Windows, the city no longer hangs when an agent works in a folder with no repository above it. Thanks to @xavierguich.
 
 ## v0.16.3 (2026-12-29)
 

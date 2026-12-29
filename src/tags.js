@@ -30,18 +30,18 @@ export function wireTagField(root, onPick) {
   return input;
 }
 
-// small window next to the button that opens it. onSave(tag) saves ('' removes it)
+// small window next to the button that opens it. onSave(text) saves ('' removes it)
 let open = null;
 export function closeTagEditor() { if (!open) return false; open(); return true; }
-export function openTagEditor(anchor, { name, value = '', onSave }) {
+function openEditor(anchor, { label, head, body, remove, max, onSave }) {
   closeTagEditor();
   const box = anchor.getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'tagpop';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', say('Tag for {name}', { name }));
-  el.innerHTML = `<h5>${icon('tag', { size: 13 })} ${say('What does {name} work on?', { name: esc(name) })}</h5>${tagField(value)}
-    <div class="tagbtns">${value ? `<button class="mini rm">${say('Remove')}</button>` : ''}<button class="mini ok">${say('Save')}</button></div>`;
+  el.setAttribute('aria-label', label);
+  el.innerHTML = `<h5>${head}</h5>${body}
+    <div class="tagbtns">${remove ? `<button class="mini rm">${remove}</button>` : ''}<button class="mini ok">${say('Save')}</button></div>`;
   document.body.appendChild(el);
   el.style.left = Math.max(12, Math.min(innerWidth - el.offsetWidth - 12, box.left)) + 'px';
   el.style.top = (box.bottom + el.offsetHeight + 12 > innerHeight ? Math.max(12, box.top - el.offsetHeight - 8) : box.bottom + 8) + 'px';
@@ -49,10 +49,29 @@ export function openTagEditor(anchor, { name, value = '', onSave }) {
   const close = () => { open = null; removeEventListener('pointerdown', away, true); el.remove(); };
   open = close;
   addEventListener('pointerdown', away, true);
-  const save = (v) => { close(); onSave(String(v).trim().slice(0, TAG_MAX)); };
-  const input = wireTagField(el, save);
+  const save = (v) => { close(); onSave(String(v).replace(/\s+/g, ' ').trim().slice(0, max)); };
+  const input = el.querySelector('.taginput');
   input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') save(input.value); if (e.key === 'Escape') close(); });
   el.querySelector('.ok').addEventListener('click', () => save(input.value));
   el.querySelector('.rm')?.addEventListener('click', () => save(''));
   input.focus(); input.select();
+  return { el, save };
+}
+export function openTagEditor(anchor, { name, value = '', onSave }) {
+  const { el, save } = openEditor(anchor, {
+    label: say('Tag for {name}', { name }), head: `${icon('tag', { size: 13 })} ${say('What does {name} work on?', { name: esc(name) })}`,
+    body: tagField(value), remove: value && say('Remove'), max: TAG_MAX, onSave,
+  });
+  wireTagField(el, save);
+}
+
+// the name of a project in the city. folder: the one it has if you do not give it any
+export const NAME_MAX = 40;
+export function openNameEditor(anchor, { value, folder, onSave }) {
+  openEditor(anchor, {
+    label: say('Name for {p}', { p: value }), head: `${icon('edit', { size: 13 })} ${say('What do you want to call this project?')}`,
+    body: `<input class="taginput" maxlength="${NAME_MAX}" value="${esc(value)}" placeholder="${esc(folder)}" aria-label="${say('Name')}">
+    <p class="hint">${say('Only in the city: its folder does not change.')}</p>`,
+    remove: value !== folder && say('Use the name of the folder'), max: NAME_MAX, onSave,
+  });
 }

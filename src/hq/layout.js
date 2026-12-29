@@ -1,6 +1,7 @@
 // The floor plan of the HQ: splits the hall into zones (one per project, by its size) on both
 // sides of an aisle, with the café at one end. Only maths: nothing is drawn here.
 // Local coordinates: the centre of the hall is (0, 0); +x towards the café and the court, +z towards the street.
+import { OFFICE } from '../office.js';
 
 export const BAND = 12; // depth of a row of zones
 export const HALL = 4.6; // width of the aisle
@@ -87,10 +88,16 @@ export function campusCells(L, P, ROAD) {
   return { n: Math.max(4, Math.ceil((w + ROAD) / P)), m: Math.max(2, Math.ceil((d + ROAD) / P)) };
 }
 
+// Rings of districts around the campus (low ones near, skyscrapers far: nothing should hide it)
+// In office mode there are none: the city ends at the street that goes round the campus and the houses
+export function ringsFor(n, office = OFFICE) {
+  return office ? 0 : n >= 6 ? 2 : 3;
+}
+
 // what the plan depends on. Both the HQ and whoever decides whether to rebuild it start from here: if each one
 // worked it out in its own way, the keys would never match and the HQ would be rebuilt on every read
-export const planOf = (projects) => projects.map((p) => ({ id: p.id, loc: p.loc, agents: p.agents.length, brain: !!p.brain }));
-// signature of the plan: if it does not change, nothing is rebuilt (the code is rounded so one line does not trigger it)
+export const planOf = (projects) => projects.map((p) => ({ id: p.id, name: p.name, loc: p.loc, agents: p.agents.length, brain: !!p.brain }));
+// signature of the plan: if it does not change, nothing is rebuilt (the name is on its sign; the code is rounded so one line does not trigger it)
 export function layoutKey(projects) {
-  return projects.map((p) => `${p.id}:${desksFor(p)}:${Math.round(areaFor(p.loc) / 12)}:${p.brain ? 1 : 0}`).sort().join('|');
+  return projects.map((p) => `${p.id}:${p.name}:${desksFor(p)}:${Math.round(areaFor(p.loc) / 12)}:${p.brain ? 1 : 0}`).sort().join('|');
 }

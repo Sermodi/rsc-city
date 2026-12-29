@@ -56,7 +56,7 @@ async function open(entry, { npx = 'exit 1', claude = 'exec /bin/sleep 60', env 
   fs.writeFileSync(path.join(logs, 's.jsonl'), JSON.stringify({ type: 'assistant', cwd: project, timestamp: new Date().toISOString(), message: { role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: 'Ready' }] } }) + '\n');
   const port = await freePort();
   const child = spawn(process.execPath, [entry, '--port', String(port), '--no-open', ...args], {
-    env: { ...process.env, ...env, PATH: bin, RSC_CITY_CLAUDE_DIR: path.join(tmp, name, 'claude'), RSC_CITY_CODEX_DIR: dir('codex'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_ANTIGRAVITY_DIR: dir('gemini'), RSC_CITY_HOME: dir('home'), RSC_CITY_REGISTRY: `http://127.0.0.1:${registry.address().port}` },
+    env: { ...process.env, ...env, PATH: bin, RSC_CITY_CLAUDE_DIR: path.join(tmp, name, 'claude'), RSC_CITY_CODEX_DIR: dir('codex'), RSC_CITY_ANTIGRAVITY_DIR: dir('gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: dir('hermes'), RSC_CITY_HOME: dir('home'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: dir('config'), RSC_CITY_REGISTRY: `http://127.0.0.1:${registry.address().port}` },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   running.push(child);
@@ -154,7 +154,7 @@ test('a copy that npx did not start is not touched: it gets the command', posix,
 
 test('one press: the new version answers in the same address, twice, and closing it closes everything', posix, async () => {
   last = '9.0.0';
-  const city = await open(copy('8.0.0'), { npx: `case "$*" in *@9.0.0*) ${where(copy('9.0.0'))};; *) ${where(copy('9.1.0'))};; esac` });
+  const city = await open(copy('8.0.0'), { npx: `case "$*" in *@9.0.0*) ${where(copy('9.0.0'))};; *) ${where(copy('9.1.0'))};; esac`, args: ['--office'] });
   await city.info();
   await city.act('start');
   await is(city, '9.0.0');
@@ -166,6 +166,7 @@ test('one press: the new version answers in the same address, twice, and closing
   await city.act('start');
   await is(city, '9.1.0');
   assert.equal(cities(city), 2, 'processes do not pile up');
+  assert.match((await ask(city.port, '/')).text, /RSC_OFFICE=true/, 'office mode goes on in the new version');
   assert.equal(city.child.exitCode, null);
   city.child.kill('SIGTERM');
   await until('nobody is left', async () => cities(city) === 0);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng, pick } from './kit.js';
 import { T } from './theme.js';
+import { ringsFor } from './hq/layout.js';
 import { buildDistrict, planDistricts } from './districts.js';
 import { createLife } from './life.js';
 import { freeCpu } from './gpu.js';
@@ -12,11 +13,6 @@ export const LOT = 22;
 export const ROAD = 6;
 export const P = LOT + ROAD;
 const SIDE = 3.4; // distance from the axis of the street to the pavement people walk on
-
-// Rings of districts around the campus (low ones near, skyscrapers far: nothing should hide it)
-export function ringsFor(n) {
-  return n >= 6 ? 2 : 3;
-}
 
 // The HQ campus takes n × m lots in a row, with no streets inside; below it goes the row of
 // agents' houses and, around it, E rings of districts. Streets, traffic and people go round it.
@@ -91,7 +87,7 @@ export function createCity(n, m) {
   const Y = T.vehicleY ?? 0.3;
   const cars = [];
   const nodes = (a, b) => new THREE.Vector3(roadX(a), Y, roadZ(b));
-  const nCars = Math.min(T.id === 'space' ? 36 : 60, 10 + N * 4); // shuttles cost more draw calls
+  const nCars = E ? Math.min(T.id === 'space' ? 36 : 60, 10 + N * 4) : N; // shuttles cost more draw calls
   for (let c = 0; c < nCars; c++) {
     const car = T.vehicle(r);
     group.add(car);

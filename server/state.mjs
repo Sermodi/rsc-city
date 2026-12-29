@@ -12,7 +12,7 @@ export const TRASH_DIR = path.join(HOME_DIR, 'trash');
 // one token per start: without it the server runs nothing
 export const TOKEN = crypto.randomBytes(24).toString('hex');
 
-let state = { hidden: {}, sessions: {}, tags: {}, boards: {} };
+let state = { hidden: {}, sessions: {}, tags: {}, names: {}, boards: {} };
 try { state = { ...state, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch { /* first time */ }
 
 // it also saves while an agent is answering: if the disk fails, warn and go on (it is still in memory
@@ -78,9 +78,20 @@ export const sessionInfo = (id) => state.sessions[id] || null;
 // each agent's tag: what it does (you set it when creating it or later)
 export const TAG_MAX = 28;
 export const tagOf = (id) => state.tags[id] || '';
+const oneLine = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
 export function setTag(id, tag) {
-  const t = String(tag ?? '').replace(/\s+/g, ' ').trim().slice(0, TAG_MAX);
+  const t = oneLine(tag, TAG_MAX);
   if (t) state.tags[id] = t; else delete state.tags[id];
   save();
   return t;
+}
+
+// the name you give a project, by its folder. Without one, it has the name of the folder
+export const NAME_MAX = 40;
+export const nameOf = (project) => state.names[project] || path.basename(project);
+export function setName(project, name) {
+  const n = oneLine(name, NAME_MAX);
+  if (n && n !== path.basename(project)) state.names[project] = n; else delete state.names[project];
+  save();
+  return nameOf(project);
 }

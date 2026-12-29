@@ -17,19 +17,21 @@ import { tickScreens } from './hq/desks.js';
 import { openBoardModal, refreshBoard } from './board.js';
 import { drawBoard, boardKey } from './tasks.js';
 import { createCrew } from './crew.js';
-import { openTagEditor, closeTagEditor, setUsedTags } from './tags.js';
+import { openTagEditor, openNameEditor, closeTagEditor, setUsedTags } from './tags.js';
 import { createBasement, basementSize } from './basement.js';
 import { loadPeople } from './person.js';
 import { frameClock } from './render-clock.js';
 import { updateTweens, tweening, tween, ease, rng, hash } from './kit.js';
 import { ROAD, P as LOT_STEP } from './city.js';
 import { createUI, agentName } from './ui.js';
+import { accountShown, fromAnother, hidesNew, inAccount, mayWrite, seeAccounts, showAccount } from './accounts.js';
 import { startDemo, held as demoHeld } from './demo.js';
 import { createPlay } from './play.js';
-import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api } from './modals.js';
+import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api, wayOf } from './modals.js';
 import { gatherResources, disposeResources } from './gpu.js';
 import { createWhip } from './whip.js';
 import { createKill } from './kill.js';
+import { OFFICE } from './office.js';
 import { createMemPanel } from './mem.js';
 import { createUpdate } from './update.js';
 import { createNotices, noticeOf } from './notices.js';
@@ -66,6 +68,7 @@ scene.add(camera);
 const backdrop = hangSky(T.backdrop ? T.backdrop() : { group: new THREE.Group(), update() {} }, scene);
 document.body.style.setProperty('background', T.css, 'important');
 document.body.dataset.style = T.id;
+document.body.classList.toggle('office', OFFICE);
 backdrop.above(camera);
 
 // bloom: everything neon glows
@@ -158,6 +161,11 @@ let hq = null; // the HQ: every project in one building
 const zones = new Map(); // projectId → { zone, tag, basement, graphData }
 let crew = null; // the agents: desk, café, court, home
 const tagsNow = new Map(); // tags just changed, before the server confirms them
+const namesNow = new Map(); // and names of projects
+const named = (p) => {
+  if (namesNow.get(p.id) === p.name) namesNow.delete(p.id); // confirmed: from here on the server says it
+  return namesNow.has(p.id) ? { ...p, name: namesNow.get(p.id) } : p;
+};
 let lastState = null;
 let lastRaw = null;
 // what the user has just done, before the session files confirm it
@@ -178,13 +186,24 @@ function setProjectHidden(ids, hide) {
   lastState = applyOverrides(lastRaw);
   reconcile({ ...lastState, filterChanged: true }, false);
 }
+// one Claude account, or all of them (kept in the browser)
+function setAccount(key) {
+  if (key === accountShown()) return;
+  showAccount(key);
+  if (!lastRaw) return;
+  lastState = applyOverrides(lastRaw);
+  reconcile({ ...lastState, filterChanged: true }, false);
+}
+const onStarted = () => { if (hidesNew()) setAccount(''); };
 let openId = null;
 
 const ui = createUI({
   onOpen: (id) => enterZone(id),
   onClose: () => exitZone(),
   onTag: (id, anchor) => editTag(id, anchor),
+  onName: (id, anchor) => editName(id, anchor),
   onArea: (k) => focusArea(k),
+  onAccount: (key) => setAccount(key),
   onBoard: () => openBoard(openId),
   where: (id) => crew?.where(id) || '',
   onRotate: (d) => rotateCamera(d),
@@ -206,13 +225,14 @@ const ui = createUI({
   themes: THEMES,
   style: T.id,
   demo: DEMO,
+  office: OFFICE,
 });
 
 const notices = createNotices({ onOpen: (id) => openAgent(id), covered: () => modalOpen() || !!document.querySelector('.killback, .cz-back') });
 const update = createUpdate({ button: ui.version, toast: (t, k) => ui.toast(t, k), demo: DEMO });
 
 // ---------- play mode ----------
-let play = null;
+let play = null; // in office mode it stays like this
 // "Wasteland" button: go straight into the world apart
 const wastelandBtn = document.createElement('button');
 wastelandBtn.className = 'card wastelandbtn';
@@ -224,7 +244,7 @@ wastelandBtn.addEventListener('click', () => {
   if (openId || underground) { exitZone(); setTimeout(() => play.start({ world: 'wasteland' }), 1200); }
   else play.start({ world: 'wasteland' });
 });
-document.body.appendChild(wastelandBtn);
+if (!OFFICE) document.body.appendChild(wastelandBtn);
 
 // "Memory" panel + neighbours selector: changing it rebuilds the city (outside the office and the game)
 let forceRebuild = false;
@@ -261,8 +281,9 @@ function applyOverrides(state) {
     ...state,
     hiddenCount: state.projects.filter((p) => hiddenProjects.has(p.id)).length,
     projects: state.projects.filter((p) => !hiddenProjects.has(p.id)).map((p) => ({
-      ...p,
-      agents: p.agents.filter((a) => !deleted.has(a.id)).map((a) => {
+      ...named(p),
+      tasks: p.tasks?.filter((t) => !t.agentId || inAccount(p.agents.find((a) => a.id === t.agentId) || {})),
+      agents: p.agents.filter((a) => !deleted.has(a.id) && inAccount(a)).map((a) => {
         if (readOnlyAgent(a, p)) return { ...a, readOnly: true };
         if (tagsNow.has(a.id)) a = { ...a, tag: tagsNow.get(a.id) };
         if (talking.has(a.id)) return { ...a, status: 'working', activity: say('Talking to you'), idleMs: 0 };
@@ -302,7 +323,7 @@ function openAgent(id) {
   if (!f) return;
   notices.clear(f.agent.id);
   openAgentModal(f.agent, f.project, {
-    demo: DEMO,
+    demo: DEMO, onStarted,
     toast: (t, k) => ui.toast(t, k),
     onSummon: (aid) => summon(aid, false),
     onSendHome: (aid) => sendHome(aid),
@@ -322,7 +343,7 @@ function openBoard(id) {
   if (!project) return;
   openBoardModal(project, {
     demo: DEMO, toast: (t, k) => ui.toast(t, k), where: (aid) => crew.where(aid),
-    onAgent: (aid) => openAgent(aid), onNewAgent: (p) => newAgent(p), onTag: (aid, anchor) => editTag(aid, anchor),
+    onAgent: (aid) => openAgent(aid), onNewAgent: (p) => newAgent(p), onTag: (aid, anchor) => editTag(aid, anchor), onStarted,
   });
 }
 // the boards in the zones: repainted only if something changed
@@ -354,20 +375,39 @@ function editTag(id, anchor, done) {
   });
 }
 
+// what a project is called: kept on the server too. The sign of its zone is drawn when the HQ is built
+function editName(id, anchor) {
+  const p = lastState?.projects.find((x) => x.id === id);
+  if (!p) return;
+  const folder = p.folder || p.path.split(/[\\/]/).pop();
+  const show = (name) => { namesNow.set(id, name); lastState = applyOverrides(lastRaw); reconcile({ ...lastState, filterChanged: true }, false); };
+  openNameEditor(anchor, {
+    value: p.name, folder,
+    onSave: async (name) => {
+      if ((name || folder) === p.name) return;
+      show(name || folder);
+      if (DEMO) return;
+      try { await api('/api/project/name', { project: p.path, name }); }
+      catch (err) { ui.toast(say('I could not save the name: {why}', { why: err.message || err }), 'help'); show(p.name); }
+    },
+  });
+}
+
 // ---------- whip mode ----------
 // With the whip (button or L key), a click on an idle agent
 // cracks the whip at it and sends it a real message to go on with its task.
-const whip = createWhip({ scene, camera, onToggle: (on) => { if (on) kill?.setOn(false); ui.toast(on ? say('Whip mode: click an idle agent') : say('Whip put away'), 'done'); } });
+const whip = OFFICE ? null : createWhip({ scene, camera, onToggle: (on) => { if (on) kill?.setOn(false); ui.toast(on ? say('Whip mode: click an idle agent') : say('Whip put away'), 'done'); } });
 // gun mode: a shot at an agent kills it and asks whether we really remove it
-const kill = createKill({ scene, camera, onToggle: (on) => { if (on) whip.setOn(false); ui.toast(on ? say('Gun mode: click an agent to delete it') : say('Gun put away'), on ? 'help' : 'done'); } });
+const kill = OFFICE ? null : createKill({ scene, camera, onToggle: (on) => { if (on) whip.setOn(false); ui.toast(on ? say('Gun mode: click an agent to delete it') : say('Gun put away'), on ? 'help' : 'done'); } });
 let whipShown = false;
 const WHIP_TEXT = () => localStorage.getItem('rsc-whip-text') || say('Go on with what you were doing until it is finished.');
-function whipAgent(id, { from = null } = {}) {
-  const f = writableAgent(id);
+async function whipAgent(id, { from = null, asked = false } = {}) {
+  const f = findAgent(id);
   const rec = crew.people.get(String(id).split('/')[0]);
-  if (!f || !rec) return;
+  if (!f || !rec || !whip) return;
   const { agent, project } = f;
   const name = agentName(agent.id);
+  if (readOnlyAgent(agent, project)) { ui.toast(say('{name} can only be watched for now', { name }), 'help'); return; } // the whip never fakes work on an agent the city only watches
   if (agent.status === 'working' || talking.has(agent.id)) {
     whip.lash(rec.person, { from, text: say('Already at it!'), onCrack: () => rec.person.playOnce?.('hit', { upper: true }) });
     ui.toast(say('{name} is already working: no need', { name }), 'done');
@@ -379,6 +419,10 @@ function whipAgent(id, { from = null } = {}) {
     return;
   }
   if (agent.status === 'home') return;
+  if (!DEMO && !asked && fromAnother(agent)) { // when you have answered, it may be doing something else: it looks again
+    if (await mayWrite(agent, { way: () => wayOf(agent) })) whipAgent(id, { from, asked: true });
+    return;
+  }
   whip.lash(rec.person, {
     from,
     text: say('CRACK!'),
@@ -466,13 +510,20 @@ async function sendWhip(agent, project) {
   if (!res.ok) throw new Error(res.statusText || 'error');
   const reader = res.body?.getReader();
   if (!reader) return;
-  for (;;) { const { done } = await reader.read(); if (done) break; }
+  const dec = new TextDecoder(); let buf = ''; // the stream is read, not just drained: an error event says the work never started
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true }); let i;
+    while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (!line.trim()) continue; const ev = JSON.parse(line);
+      if (ev.type === 'error') throw new Error(ev.text || 'error'); }
+  }
 }
 
 function newAgent(project) {
   if (project.readOnly) return;
   openAgentModal(null, project, {
-    demo: DEMO, toast: (t, k) => ui.toast(t, k),
+    demo: DEMO, toast: (t, k) => ui.toast(t, k), onStarted,
     // until the server reads the new session, the tag is already set
     onCreated: (id, tag) => { if (tag) tagsNow.set(id, tag); if (DEMO) window.dispatchEvent(new CustomEvent('rsc-demo-agent', { detail: { project: project.id, id, tag } })); },
   });
@@ -499,7 +550,7 @@ function summon(id, andOpen) {
 
 function showProjects() {
   if (!lastState) return;
-  openProjectsModal(lastRaw, { demo: DEMO, hidden: hiddenProjects, onToggle: (ids, hide) => setProjectHidden(ids, hide), onGo: (id) => enterZone(id), onNewAgent: (p) => newAgent(p), toast: (t, k) => ui.toast(t, k) });
+  openProjectsModal({ ...lastRaw, projects: lastRaw.projects.map(named) }, { demo: DEMO, hidden: hiddenProjects, onToggle: (ids, hide) => setProjectHidden(ids, hide), onGo: (id) => enterZone(id), onNewAgent: (p) => newAgent(p), toast: (t, k) => ui.toast(t, k) });
 }
 
 // what is removed from the city (old towers, props, the whole city when rebuilt) leaves the
@@ -737,7 +788,7 @@ function focusArea(k) {
   const fresh = area !== k;
   area = k;
   lookAt({ cafe: hq.cafe, court: hq.courtArea, skate: hq.skate, pad: hq.pad }[k], { pad: 1.1 });
-  if (k === 'pad' && fresh) ui.toast(say('Press G to go down and fly'), 'done');
+  if (k === 'pad' && fresh && !OFFICE) ui.toast(say('Press G to go down and fly'), 'done');
 }
 
 // ---------- basement: the brain ----------
@@ -887,8 +938,8 @@ addEventListener('keydown', (e) => {
   if ((e.key === 't' || e.key === 'T') && openId && !underground) openBoard(openId);
   if (e.key === 'q' || e.key === 'Q') rotateCamera(-1);
   if (e.key === 'e' || e.key === 'E') rotateCamera(1);
-  if ((e.key === 'l' || e.key === 'L') && whipShown) whip.setOn(!whip.on);
-  if ((e.key === 'k' || e.key === 'K') && whipShown) kill.setOn(!kill.on);
+  if ((e.key === 'l' || e.key === 'L') && whipShown) whip?.setOn(!whip.on);
+  if ((e.key === 'k' || e.key === 'K') && whipShown) kill?.setOn(!kill.on);
 });
 
 // click: people first, then brains, then the zone of the floor
@@ -920,7 +971,7 @@ labels.domElement.addEventListener('pointerup', (e) => {
     const hit = ray.ray.intersectBox(_body, _hit);
     if (hit && hit.distanceTo(ray.ray.origin) < near) { near = hit.distanceTo(ray.ray.origin); who = r.id; }
   }
-  if (who) { if (kill.on) killAgent(who); else if (whip.on) whipAgent(who); else openAgent(who); return; }
+  if (who) { if (kill?.on) killAgent(who); else if (whip?.on) whipAgent(who); else openAgent(who); return; }
   const holo = [], boards = [];
   hq.group.traverse((o) => { if (o.userData.brainOf) holo.push(o); if (o.userData.boardOf) boards.push(o); });
   const wb = ray.intersectObjects(boards, false)[0];
@@ -1024,10 +1075,10 @@ function frame(now = performance.now()) {
   }
   if (underground) zones.get(openId)?.basement?.update(dt, t);
   if (!play?.active) backdrop.update(dt, camera.zoom, viewSize / 2, city?.size);
-  whip.update(dt);
-  kill.update(dt);
-  const whipShow = !!hq && !currentProject()?.readOnly && !underground && !play?.active;
-  if (whipShow !== whipShown) { whipShown = whipShow; whip.shown(whipShow); kill.shown(whipShow); }
+  whip?.update(dt);
+  kill?.update(dt);
+  const whipShow = !!hq && !OFFICE && !currentProject()?.readOnly && !underground && !play?.active;
+  if (whipShow !== whipShown) { whipShown = whipShow; whip?.shown(whipShow); kill?.shown(whipShow); }
   composer.render();
   labels.render(scene, play?.active ? play.camera : camera);
 }
@@ -1041,7 +1092,7 @@ function tell(state) {
   for (const p of state.projects) for (const a of p.agents) {
     const n = noticeOf(a, lastStatus.get(a.id));
     lastStatus.set(a.id, a.status);
-    if (!n || chatOf() === a.id || hiddenProjects.has(p.id) || deleted.has(a.id)) continue; // with its chat open, you are already reading it
+    if (!n || chatOf() === a.id || hiddenProjects.has(p.id) || deleted.has(a.id) || !inAccount(a)) continue; // with its chat open, you are already reading it
     const zone = zones.get(p.id)?.zone;
     notices.push({ ...n, project: p.name, who: `${agentName(a.id)}${a.tag ? ` (${a.tag})` : ''}`, color: zone ? '#' + new THREE.Color(zone.accent).getHexString() : '' });
   }
@@ -1049,6 +1100,7 @@ function tell(state) {
 function onState(state) {
   update.seen(state.version);
   lastRaw = state;
+  seeAccounts(state.accounts);
   for (const [id, until] of summoned) if (until < Date.now()) summoned.delete(id);
   state = applyOverrides(state);
   lastState = state;
@@ -1058,7 +1110,7 @@ function onState(state) {
     setInterval(applyDaylight, 60_000);
     ui.ready();
     // you changed the city while playing: you go on playing in the new one
-    if (sessionStorage.getItem('rsc-back-to-play')) { sessionStorage.removeItem('rsc-back-to-play'); setTimeout(() => { if (!play.active) play.start(); }, 600); }
+    if (play && sessionStorage.getItem('rsc-back-to-play')) { sessionStorage.removeItem('rsc-back-to-play'); setTimeout(() => { if (!play.active) play.start(); }, 600); }
   }
   first = false;
 }
@@ -1072,10 +1124,10 @@ function connect() {
 }
 
 crew = createCrew({ scene, getHQ: () => hq, getCity: () => city, onAgent: (id) => openAgent(id), called: (id) => (summoned.get(id) || 0) > Date.now(), demo: DEMO, held: demoHeld });
-play = createPlay({
+if (!OFFICE) play = createPlay({
   scene, renderPass, labels: labels.domElement, backdrop, orthoCamera: camera, T,
   renderer, bloom, hemi, rim, sun, // the Wasteland changes exposure, bloom and lights (and gives them back on return)
-  getCity: () => city, getHQ: () => hq, isBlocked: () => modalOpen() || !!document.querySelector('.tagpop'),
+  getCity: () => city, getHQ: () => hq, isBlocked: () => modalOpen() || !!document.querySelector('.tagpop, dialog[open]'),
   onStart: () => { controls.enabled = false; queueMicrotask(() => notices.draw()); city?.life?.setPlay(true); hq?.setCut(null); hq?.setRoof(false); if (lastState) updateTags(lastState.projects); },
   onStop: () => { controls.enabled = true; notices.draw(); city?.life?.setPlay(false); hq?.setCut(azIndex); hq?.setRoof(true); placeCamera(); if (lastState) updateTags(lastState.projects); },
   getAgents: playAgents, getCrew: () => crew, aboutAgent,

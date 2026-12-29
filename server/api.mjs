@@ -2,18 +2,20 @@
 import path from 'node:path';
 import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream';
+import { selectedLog } from './sources.mjs';
 import { collect, knownProject } from './collect.mjs';
 import { brainGraph, noteDetail } from './brain.mjs';
-import { TOKEN, hiddenList, setTag } from './state.mjs';
+import { TOKEN, hiddenList, setTag, setName } from './state.mjs';
 import { capabilities, stop, isRunning, markStopped, remove, restore, openPath, MODELS, MODES, providerOf, sawModel } from './agents.mjs';
 import { history, detail, stampOf } from './history.mjs';
 import { missingAgy } from './antigravity.mjs';
 import { version, updateInfo, updateAction } from './update.mjs';
 import { isWaiting } from './live.mjs';
-import { post, wayTo, lettersOf, hasInbox, installInbox, sweep } from './windows.mjs';
+import { post, wayTo, lettersOf, hasInbox, oldInbox, installInbox, updateInbox, sweep } from './windows.mjs';
 import { tasksOf, addTask, editTask, moveTask, deleteTask, startTask, settleTasks, runQueues, joinBoards } from './tasks.mjs';
 import { copyOf } from './copies.mjs';
 import { save, find, compose, sweepFiles, MAX_FILES } from './attach.mjs';
+import { OFFICE } from './office.mjs';
 
 export { TOKEN };
 
@@ -62,7 +64,7 @@ function findAgent(provider, id) {
 }
 
 export function injectToken(html) {
-  return html.replace('</head>', `<script>window.RSC_TOKEN=${JSON.stringify(TOKEN)}</script></head>`);
+  return html.replace('</head>', `<script>window.RSC_TOKEN=${JSON.stringify(TOKEN)}${OFFICE ? ';window.RSC_OFFICE=true' : ''}</script></head>`);
 }
 
 const clients = new Set();
@@ -76,7 +78,7 @@ const NO_AGY = () => ({ error: 'The Antigravity program, agy, is not installed o
 
 function withTasks(state) {
   if (closed) return state; // this read was on its way when a new version took over: its queues are not ours any more
-  for (const p of state.projects) for (const a of p.agents) if (a.provider === 'antigravity') sawModel(a.model);
+  for (const p of state.projects) for (const a of p.agents) if (a.provider === 'antigravity' || a.provider === 'hermes') sawModel(a.provider, a.model);
   joinBoards((folder) => copyOf(folder)?.main);
   for (const p of state.projects) {
     if (p.readOnly) { p.tasks = []; continue; }
@@ -192,7 +194,7 @@ export async function handleApi(req, res) {
     if (isPost && (url.pathname.startsWith('/api/agent/') || url.pathname === '/api/task')) {
       const id = url.pathname === '/api/task' ? data.agentId : data.id;
       const observed = id && last.projects.some((p) => p.agents.some((a) => a.readOnly && a.id === id));
-      if (observed || data.provider === 'copilot' || last.projects.some((p) => p.readOnly && p.path === data.project)) {
+      if (observed || selectedLog(data.provider, id)?.readOnly || data.provider === 'copilot' || last.projects.some((p) => p.readOnly && p.path === data.project)) {
         json(res, 403, { error: 'Read-only session' });
         return true;
       }
@@ -217,7 +219,7 @@ export async function handleApi(req, res) {
         return true;
       }
       const way = await wayTo(agent.provider, agent.id, 10_000);
-      const now = { stamp, running: isRunning(agent.id), way, inbox: way === 'deaf' && hasInbox(), letters: same ? letters : lettersOf(agent.id, h.messages), status: agent.status, activity: agent.activity, asks: isWaiting(agent.id) || (agent.provider === 'antigravity' && agent.status === 'help' && /^Needs your permission/.test(agent.activity)), ...lack(agent.provider) };
+      const now = { stamp, running: isRunning(agent.id), way, inbox: way === 'deaf' && hasInbox(), old: (way === 'inbox' || way === 'deaf') && oldInbox(), letters: same ? letters : lettersOf(agent.id, h.messages), status: agent.status, activity: agent.activity, asks: isWaiting(agent.id) || (agent.provider === 'antigravity' && agent.status === 'help' && /^Needs your permission/.test(agent.activity)), ...lack(agent.provider) };
       if (q('live')) { json(res, 200, { ...now, ...(same ? {} : h) }); return true; }
       const caps = await capabilities(agent.provider, project.path, agent.id);
       json(res, 200, { ...h, ...caps, ...now, models: MODELS[agent.provider], modes: MODES[agent.provider], cwd: agent.cwd, project: project.path });
@@ -269,10 +271,20 @@ export async function handleApi(req, res) {
       try { await installInbox(); json(res, 200, { ok: true }); } catch (e) { json(res, 409, { error: e.message }); }
       return true;
     }
+    if (url.pathname === '/api/inbox/update' && isPost) {
+      try { await updateInbox(); json(res, 200, { ok: true }); } catch (e) { json(res, 409, { error: e.message }); }
+      return true;
+    }
     if (url.pathname === '/api/agent/stop' && isPost) { json(res, 200, { ok: stop(data.id) || stop(data.rid ? 'rid:' + data.rid : '') }); return true; }
     if (url.pathname === '/api/agent/tag' && isPost) {
       if (!findAgent(data.provider, data.id)) { json(res, 404, { error: 'Agent not found' }); return true; }
       json(res, 200, { ok: true, tag: setTag(data.id, data.tag) });
+      refresh();
+      return true;
+    }
+    if (url.pathname === '/api/project/name' && isPost) {
+      if (!knownProject(data.project)) { json(res, 404, { error: 'Unknown project' }); return true; }
+      json(res, 200, { ok: true, name: setName(data.project, data.name) });
       refresh();
       return true;
     }

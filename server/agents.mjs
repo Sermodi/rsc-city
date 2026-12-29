@@ -10,6 +10,7 @@ import { describeTool, describeAgy } from './collect.mjs';
 import { selectedLog, claudeDirs, codexDirs } from './sources.mjs';
 import { sessionFile, forgetFile } from './history.mjs';
 import { ANTIGRAVITY_DIR, findAgy, signIn } from './antigravity.mjs';
+import { HERMES_DIR } from './hermes.mjs';
 import { isPicture, foldersOf } from './attach.mjs';
 import { hide, unhide, TRASH_DIR, rememberSession, sessionInfo, tagOf, setTag } from './state.mjs';
 
@@ -25,9 +26,10 @@ export const MODELS = {
   ],
   codex: [{ id: '', label: 'Session model' }],
   antigravity: [{ id: '', label: 'Session model' }], // and the ones seen in your conversations: its own list needs the network
+  hermes: [{ id: '', label: 'Session model' }],
 };
 export const providerOf = (p) => (Object.hasOwn(MODELS, p) ? p : 'claude');
-export function sawModel(m) { const l = MODELS.antigravity; if (m && /^[\w.:/-]{2,80}$/.test(m) && l.length < 12 && !l.some((x) => x.id === m)) l.push({ id: m, label: m }); }
+export function sawModel(provider, m) { const l = MODELS[provider]; if (m && l && /^[\w.:/-]{2,80}$/.test(m) && l.length < 12 && !l.some((x) => x.id === m)) l.push({ id: m, label: m }); }
 try {
   const cache = JSON.parse(fs.readFileSync(path.join(HOME, '.codex', 'models_cache.json'), 'utf8'));
   const list = Array.isArray(cache) ? cache : cache.models || [];
@@ -53,6 +55,7 @@ export const MODES = {
     { id: 'plan', label: 'Plan (touches nothing)' },
     { id: 'bypass', label: 'Bypass (never asks)' },
   ],
+  hermes: [{ id: '', label: 'Default' }], // the city only watches them for now: there is no mode to choose
 };
 
 // ---------- skills and MCPs ----------
@@ -107,6 +110,8 @@ export async function capabilities(provider, cwd, sessionId) {
       const pj = JSON.parse(fs.readFileSync(path.join(root, '.mcp.json'), 'utf8'));
       for (const [n, v] of Object.entries(pj.mcpServers || {})) mcps.push({ name: n, type: v.type || (v.command ? 'stdio' : 'http'), source: 'project (.mcp.json)' });
     } catch { /* no .mcp.json */ }
+  } else if (provider === 'hermes') {
+    skillsIn(path.join(HERMES_DIR, 'skills'), 'user', skills); // the ones it loads from its own folder
   } else if (provider === 'antigravity') {
     skillsIn(path.join(root, '.agents', 'skills'), 'project', skills);
     for (const d of ['config', 'antigravity', 'antigravity-ide', 'antigravity-cli']) skillsIn(path.join(ANTIGRAVITY_DIR, d, 'skills'), 'user', skills);
@@ -161,6 +166,13 @@ export function stopAll() { for (const child of new Set(running.values())) child
 
 export function send({ provider, id, cwd, text, model, mode, fresh, fork, rid, tag, files = [] }, write, end) {
   if (!cwd || !fs.existsSync(cwd)) { write({ type: 'error', text: "I can't find the agent's folder." }); return end(); }
+  if (provider === 'copilot' || selectedLog(provider, id)?.readOnly) {
+    write({ type: 'error', text: 'Read-only session' });
+    write({ type: 'end', code: 1, sessionId: null });
+    return end();
+  }
+  // for now the city only reads its database: it is watched, not written to (its own program could take a message: hermes chat --resume)
+  if (provider === 'hermes') { write({ type: 'error', text: 'Hermes agents can only be watched for now' }); write({ type: 'end', code: 1, sessionId: null }); return end(); }
   let cmd, args, input = text;
   const theirs = foldersOf(fresh ? '' : id, files);
   if (provider === 'claude') {
@@ -314,7 +326,7 @@ function translate(provider, e) {
 
 // ---------- delete (to the trash, recoverable) ----------
 export async function remove(provider, id) {
-  const file = provider === 'antigravity' ? null : await sessionFile(provider, id); // that log belongs to an app that is open: the agent leaves the city and nothing else
+  const file = provider === 'antigravity' || provider === 'hermes' ? null : await sessionFile(provider, id); // those logs belong to an app that is open: the agent leaves the city and nothing else
   const selected = selectedLog(provider, id);
   if (provider === 'copilot' || selected?.readOnly) throw new Error('Read-only session');
   let moved = null;

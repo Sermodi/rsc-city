@@ -8,6 +8,7 @@ import { groupsOf, movers, seatPlan, nameOf } from './copies.js';
 import { icon } from './icons.js';
 import { agentName } from './ui.js';
 import { tagChip } from './tags.js';
+import { accountChip } from './accounts.js';
 import { say, ts } from './i18n.js';
 import { createTable } from './hq/table.js';
 import { createRide } from './skate/ride.js';
@@ -52,7 +53,7 @@ export function createCrew({ scene, getHQ, getCity, onAgent, called, demo, held 
     const mark = { help: '<b>!</b>', done: '<b>✓</b>' }[a.status] || '<i></i>';
     const subs = a.subagents?.length || 0;
     const doing = a.status === 'working' ? short(ts(a.activity), 30) : a.status === 'help' || a.status === 'done' ? STATUS_LABEL[a.status] : placeText(rec);
-    const html = `${mark}<em>${esc(agentName(a.id))}</em>${tags ? tagChip(a.tag) : ''}${a.copy ? `<s class="cpy" style="--k:${rec.color || '#fff'}" title="${esc(nameOf(a.copy))}">${icon('branch', { size: 13 })}</s>` : ''}${full ? `<span>${esc(doing)}</span>` : ''}${subs ? `<u title="${say('Subagents: one more screen each')}">${icon('screen', { size: 11 })} ${subs}</u>` : ''}`;
+    const html = `${mark}<em>${esc(agentName(a.id))}</em>${tags ? tagChip(a.tag) : ''}${accountChip(a.account, !tags)}${a.copy ? `<s class="cpy" style="--k:${rec.color || '#fff'}" title="${esc(nameOf(a.copy))}">${icon('branch', { size: 13 })}</s>` : ''}${full ? `<span>${esc(doing)}</span>` : ''}${subs ? `<u title="${say('Subagents: one more screen each')}">${icon('screen', { size: 11 })} ${subs}</u>` : ''}`;
     if (rec.html !== html) { rec.html = html; rec.pill.innerHTML = html; rec.size = null; rec.pill.title = `${agentName(a.id)}${a.tag ? ' · ' + a.tag : ''}: ${doing}. ${say('Click to open its chat')}`; }
     const cls = `alabel ${a.status}${full ? ' full' : ''}${tags ? '' : ' mini'}`;
     if (rec.cls !== cls) { rec.cls = cls; rec.pill.className = cls; rec.size = null; }

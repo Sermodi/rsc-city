@@ -5,6 +5,10 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.16.6 (2026-12-29)
+
+- In the Projects window, the buttons of a card stay inside it, long names wrap, and the header fits in a narrow window. Thanks to @heydjbcn.
+
 ## v0.16.5 (2026-12-29)
 
 - A long line in the chat (a command, a path or a table) no longer pushes the skills and MCPs out of the window. Thanks to @Sermodi.

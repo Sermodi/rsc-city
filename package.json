@@ -1,13 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.16.5",
+  "version": "0.16.6",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "A long line in the chat no longer pushes the skills and MCPs out of the window."
+      "In the Projects window, the buttons and the long names stay inside their card, also in a narrow window."
     ],
     "es": [
-      "Una línea larga en el chat ya no saca de la ventana las skills y los MCPs."
+      "En la ventana de proyectos, los botones y los nombres largos ya no se salen de su tarjeta, tampoco si la ventana es estrecha."
     ]
   },
   "type": "module",

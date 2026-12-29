@@ -401,6 +401,7 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `--port N` | Cambia el puerto. Por defecto, 4317 |
 | `--no-open` | No abre el navegador |
 | `--no-updates` | Nunca pregunta a npm si hay una versión nueva |
+| `--office` | Modo oficina: la ciudad sin el juego |
 | `--version` | Dice qué versión es |
 | `--help` | Muestra la ayuda |
 
@@ -414,7 +415,12 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Dónde están las de Antigravity: la aplicación, el IDE y `agy` |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Dónde guarda la ciudad lo suyo |
 | `RSC_CITY_INTERVAL_MS` | `2000` | Cada cuántos milisegundos lee los registros |
+| `RSC_CITY_OFFICE` | `0` | Con `1`, lo mismo que `--office` |
 | `RSC_CITY_REGISTRY` | `https://registry.npmjs.org` | Dónde busca versiones nuevas, si usas una copia de npm |
+
+**Modo oficina.** `npx rsc-city --office` arranca la ciudad para trabajar: sin modo juego, Páramo, látigo ni pistola, y sin sus
+botones ni sus teclas. El chat, el tablón, el cerebro, los proyectos y la papelera son los mismos, y quien está libre sigue yendo al
+café, a la cancha o al skatepark. La ciudad acaba en la calle que rodea la sede y las casas, sin barrios alrededor. Se elige al arrancar, no en la página. No es un candado: quien arranca la ciudad puede no ponerlo.
 
 **En la dirección**, y se pueden combinar: `http://localhost:4317/?demo&style=mars&hour=22`
 
@@ -602,6 +608,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `tasks.mjs` | Tablones, encargos y colas |
 | `code.mjs` | Cuenta las líneas de código |
 | `brain.mjs` | Lee la wiki y monta el grafo |
+| `office.mjs` | Si la ciudad arranca sin el juego |
 | `state.mjs` | La clave de cada arranque y `~/.rsc-city` |
 | `update.mjs` | Pregunta a npm por la última versión y cambia a ella |
 | **`src/`** | |
@@ -622,6 +629,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `skate/` | El skatepark: su forma, cómo se mueve una tabla, los trucos, cómo patinan los agentes y lo que ves |
 | `giants/` | Los dos gigantes: cuándo vienen, cómo va la pelea y sus modelos |
 | `fly/` | El helipuerto: cómo se mueve un aparato en el aire, y el helicóptero, la nave, el convertiplano y el dragón |
+| `office.js` | El modo oficina, visto desde la página |
 | `play.js`, `play/` | Modo juego: armas, conducción, policía, tráfico y bandas |
 | `world.js`, `world/` | Terreno sin fin. Lo usa el Páramo |
 | `whip.js`, `kill.js` | Látigo y pistola |

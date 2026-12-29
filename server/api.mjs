@@ -14,6 +14,7 @@ import { post, wayTo, lettersOf, hasInbox, oldInbox, installInbox, updateInbox, 
 import { tasksOf, addTask, editTask, moveTask, deleteTask, startTask, settleTasks, runQueues, joinBoards } from './tasks.mjs';
 import { copyOf } from './copies.mjs';
 import { save, find, compose, sweepFiles, MAX_FILES } from './attach.mjs';
+import { OFFICE } from './office.mjs';
 
 export { TOKEN };
 
@@ -62,7 +63,7 @@ function findAgent(provider, id) {
 }
 
 export function injectToken(html) {
-  return html.replace('</head>', `<script>window.RSC_TOKEN=${JSON.stringify(TOKEN)}</script></head>`);
+  return html.replace('</head>', `<script>window.RSC_TOKEN=${JSON.stringify(TOKEN)}${OFFICE ? ';window.RSC_OFFICE=true' : ''}</script></head>`);
 }
 
 const clients = new Set();

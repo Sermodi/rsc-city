@@ -154,7 +154,7 @@ test('a copy that npx did not start is not touched: it gets the command', posix,
 
 test('one press: the new version answers in the same address, twice, and closing it closes everything', posix, async () => {
   last = '9.0.0';
-  const city = await open(copy('8.0.0'), { npx: `case "$*" in *@9.0.0*) ${where(copy('9.0.0'))};; *) ${where(copy('9.1.0'))};; esac` });
+  const city = await open(copy('8.0.0'), { npx: `case "$*" in *@9.0.0*) ${where(copy('9.0.0'))};; *) ${where(copy('9.1.0'))};; esac`, args: ['--office'] });
   await city.info();
   await city.act('start');
   await is(city, '9.0.0');
@@ -166,6 +166,7 @@ test('one press: the new version answers in the same address, twice, and closing
   await city.act('start');
   await is(city, '9.1.0');
   assert.equal(cities(city), 2, 'processes do not pile up');
+  assert.match((await ask(city.port, '/')).text, /RSC_OFFICE=true/, 'office mode goes on in the new version');
   assert.equal(city.child.exitCode, null);
   city.child.kill('SIGTERM');
   await until('nobody is left', async () => cities(city) === 0);

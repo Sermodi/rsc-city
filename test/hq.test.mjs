@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { planOf, layoutKey } from '../src/hq/layout.js';
+import { planOf, layoutKey, ringsFor } from '../src/hq/layout.js';
 
 const project = (id, loc, agents, brain = null) => ({ id, name: id, loc, brain, agents: Array.from({ length: agents }, (_, i) => ({ id: `${id}-${i}` })) });
 
@@ -22,4 +22,9 @@ test('whoever compares keys works them out from the same plan', () => {
     const calls = fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').match(/(?:layoutKey|layoutHQ)\((?!planOf\().{0,40}/g);
     assert.equal(calls, null, f);
   }
+});
+
+test('in office mode the city has no districts around the campus, and without it the ones it always had', () => {
+  for (const n of [4, 5, 6, 9]) assert.equal(ringsFor(n, true), 0);
+  assert.deepEqual([4, 5, 6, 9].map((n) => ringsFor(n)), [3, 3, 2, 2]);
 });

@@ -1,13 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.21.1",
+  "version": "0.22.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "When you delete a git worktree that was next to its project, its sessions stay in the zone of that project."
+      "Office mode: the city without its game, to use it at work. Start it with npx rsc-city --office.",
+      "The chat, the board, the brain and the projects are the same, and there is less to draw."
     ],
     "es": [
-      "Cuando borras un worktree de git que estaba junto a su proyecto, sus sesiones se quedan en la zona de ese proyecto."
+      "Modo oficina: la ciudad sin el juego, para usarla en el trabajo. Arráncala con npx rsc-city --office.",
+      "El chat, el tablón, el cerebro y los proyectos son los mismos, y hay menos que dibujar."
     ]
   },
   "type": "module",

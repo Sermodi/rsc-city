@@ -1,6 +1,7 @@
 // The floor plan of the HQ: splits the hall into zones (one per project, by its size) on both
 // sides of an aisle, with the café at one end. Only maths: nothing is drawn here.
 // Local coordinates: the centre of the hall is (0, 0); +x towards the café and the court, +z towards the street.
+import { OFFICE } from '../office.js';
 
 export const BAND = 12; // depth of a row of zones
 export const HALL = 4.6; // width of the aisle
@@ -85,6 +86,12 @@ export const FRONT_PARK = 27; // the skatepark in front takes this much more, to
 export function campusCells(L, P, ROAD) {
   const w = L.W + COURT.gap + COURT.W + 9, d = Math.max(L.D, COURT.L) + 14.5 + FRONT_PARK;
   return { n: Math.max(4, Math.ceil((w + ROAD) / P)), m: Math.max(2, Math.ceil((d + ROAD) / P)) };
+}
+
+// Rings of districts around the campus (low ones near, skyscrapers far: nothing should hide it)
+// In office mode there are none: the city ends at the street that goes round the campus and the houses
+export function ringsFor(n, office = OFFICE) {
+  return office ? 0 : n >= 6 ? 2 : 3;
 }
 
 // what the plan depends on. Both the HQ and whoever decides whether to rebuild it start from here: if each one

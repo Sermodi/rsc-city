@@ -11,6 +11,7 @@ import { handleApi, injectToken, admit, plain, failed, hangUp } from './api.mjs'
 import { stopAll } from './agents.mjs';
 import { leaveState } from './state.mjs';
 import { version, onHandOver, stopUpdate } from './update.mjs';
+import { OFFICE } from './office.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(here, '..', 'dist');
@@ -22,11 +23,12 @@ const HOST = '127.0.0.1'; // no option to change it: whoever reaches the city ca
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`rsc-city — watch your Claude Code, Codex and Antigravity agents at work in a 3D city
 
-Usage: npx rsc-city [--port 4317] [--no-open] [--no-updates]
+Usage: npx rsc-city [--port 4317] [--no-open] [--no-updates] [--office]
 
   --port N     local port (4317 by default)
   --no-open    do not open the browser
   --no-updates never ask npm whether there is a new version
+  --office     without the game: only your agents and their work
   --version    say which version this is
   --where      say, as JSON, the version and the file it runs from
 
@@ -138,7 +140,8 @@ server.on('error', async (err) => {
   if (err.code !== 'EADDRINUSE') { console.error(`[rsc-city] cannot listen on port ${PORT}: ${err.message}`); process.exit(1); }
   const page = await fetch(`http://${HOST}:${PORT}`, { signal: AbortSignal.timeout(3000) }).then((r) => r.text()).catch(() => '');
   if (page.includes('window.RSC_TOKEN=')) {
-    console.log(`\n  RSC City is already open at ${url}\n     (to start this version, ${version}, close that one first)\n`);
+    const theirs = page.includes('window.RSC_OFFICE=true');
+    console.log(`\n  RSC City is already open at ${url}${theirs === OFFICE ? '' : theirs ? ', in office mode' : ', without office mode'}\n     (to start this version, ${version}, close that one first)\n`);
     openBrowser();
     return;
   }
@@ -147,7 +150,7 @@ server.on('error', async (err) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n  🏙️  RSC City ${version} at ${url}\n     (Ctrl+C to close)\n`);
+  console.log(`\n  🏙️  RSC City ${version} at ${url}${OFFICE ? ', in office mode' : ''}\n     (Ctrl+C to close)\n`);
   openBrowser();
   if (guarded) process.send({ opened: true });
 });

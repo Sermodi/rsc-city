@@ -546,6 +546,7 @@ export default {
     '{n} working copy besides the main one': '{n} copia de trabajo además de la principal',
     '{n} working copies besides the main one': '{n} copias de trabajo además de la principal',
     'See what you can fly': 'Ver lo que puedes pilotar',
+    'See the landing area': 'Ver la zona de aterrizaje',
     'Launch pad': 'Pista de despegue',
     "Dragon's nest": 'Nido del dragón',
     'Landing pad': 'Pista de aterrizaje',

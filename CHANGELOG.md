@@ -5,6 +5,21 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.22.0 (2026-12-29)
+
+Office mode: the city without its game, to use it at work. Thanks to @Sermodi.
+
+**New**
+
+- **`npx rsc-city --office`,** or `RSC_CITY_OFFICE=1` to leave it set on a computer. Without play mode, the Wasteland, the whip or the gun, and without their
+  buttons or their keys.
+- **The rest is the same:** the chat, the board, the brain, the projects and the bin.
+- **A smaller island.** The city ends at the street that goes round the headquarters and the houses, so there is much less to draw.
+
+**Good to know**
+
+- It is not a lock: whoever starts the city can leave the option out.
+
 ## v0.21.1 (2026-12-29)
 
 - When you delete a git worktree that was next to its project, its sessions stay in the zone of that project instead of leaving an empty zone. The city knows it by

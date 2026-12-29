@@ -401,6 +401,7 @@ Press `G` and you appear at the door. Walk in, go round the zones and, next to a
 | `--port N` | Changes the port. 4317 by default |
 | `--no-open` | Does not open the browser |
 | `--no-updates` | Never asks npm whether there is a new version |
+| `--office` | Office mode: the city without the game |
 | `--version` | Says which version it is |
 | `--help` | Shows the help |
 
@@ -414,7 +415,12 @@ Press `G` and you appear at the door. Walk in, go round the zones and, next to a
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Where the Antigravity ones are: the app, the IDE and `agy` |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Where the city keeps its own things |
 | `RSC_CITY_INTERVAL_MS` | `2000` | How often it reads the logs, in milliseconds |
+| `RSC_CITY_OFFICE` | `0` | With `1`, the same as `--office` |
 | `RSC_CITY_REGISTRY` | `https://registry.npmjs.org` | Where it looks for new versions, if you use a mirror of npm |
+
+**Office mode.** `npx rsc-city --office` starts the city for work: without play mode, the Wasteland, the whip or the gun, and without
+their buttons and keys. The chat, the board, the brain, the projects and the bin are the same, and whoever is free still goes to the
+café, the court or the skatepark. The city ends at the street around the HQ and the houses, with no districts beyond. It is chosen when starting, not in the page. It is not a lock: whoever starts the city can leave it out.
 
 **In the address**, and you can combine them: `http://localhost:4317/?demo&style=mars&hour=22`
 
@@ -603,6 +609,7 @@ The server has no dependencies. The page only uses [three.js](https://threejs.or
 | `tasks.mjs` | Boards, assignments and queues |
 | `code.mjs` | Counts the lines of code |
 | `brain.mjs` | Reads the wiki and builds the graph |
+| `office.mjs` | Whether the city starts without the game |
 | `state.mjs` | The key of each start and `~/.rsc-city` |
 | `update.mjs` | Asks npm for the latest version and changes to it |
 | **`src/`** | |
@@ -623,6 +630,7 @@ The server has no dependencies. The page only uses [three.js](https://threejs.or
 | `skate/` | The skatepark: its shape, how a board moves, the tricks, how the agents skate and what you see |
 | `giants/` | The two giants: when they come, how the fight goes, and their models |
 | `fly/` | The helipad: how a craft moves in the air, and the helicopter, the ship, the tiltrotor and the dragon |
+| `office.js` | Office mode, as the page sees it |
 | `play.js`, `play/` | Play mode: weapons, driving, police, traffic and gangs |
 | `world.js`, `world/` | Endless terrain. The Wasteland uses it |
 | `whip.js`, `kill.js` | Whip and gun |

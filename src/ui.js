@@ -21,7 +21,7 @@ export function agentName(id) {
   return NAMES[h % NAMES.length];
 }
 
-export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, onLeaveBrain, onNote, onPointNote, onDelete, onProjects, onAgent, onSummon, onSendHome, onNewAgent, onHide, onTag, onName, onBoard, onArea, where = () => '', onStyle, onPlay, themes = [], style, demo }) {
+export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, onLeaveBrain, onNote, onPointNote, onDelete, onProjects, onAgent, onSummon, onSendHome, onNewAgent, onHide, onTag, onName, onBoard, onArea, where = () => '', onStyle, onPlay, themes = [], style, demo, office = false }) {
   const root = document.getElementById('ui');
   root.innerHTML = `
     <header class="brand card">
@@ -35,7 +35,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
       <div class="langs" role="group" aria-label="${say('Language')}">${LANGS.map((l) => `<button data-l="${l.id}" lang="${l.id}" class="${l.id === lang ? 'on' : ''}" aria-pressed="${l.id === lang}" title="${l.name}" aria-label="${l.name}">${l.id.toUpperCase()}</button>`).join('')}</div>
     </header>
     <div class="styles card">${themes.map((t) => `<button data-s="${t.id}" class="${t.id === style ? 'on' : ''}" title="${t.name}"><span>${icon(t.icon, { size: 15 })}</span><em>${t.name}</em></button>`).join('')}</div>
-    <button class="play card" title="${say('Walk into the HQ yourself and move around the city (G key)')}"><span>${icon('play', { size: 18 })}</span><b>${say('Play')}</b><small>G</small></button>
+    ${office ? '' : `<button class="play card" title="${say('Walk into the HQ yourself and move around the city (G key)')}"><span>${icon('play', { size: 18 })}</span><b>${say('Play')}</b><small>G</small></button>`}
     <section class="totals card"></section>
     <nav class="projects card"><h2>${say('Projects')} <button class="allp" title="${say('See every project and choose which ones show (P)')}">${icon('filter', { size: 12 })} ${say('Filter')}</button></h2><ul></ul><div class="hiddenp"></div></nav>
     <aside class="newest card"></aside>
@@ -50,7 +50,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
       <button data-k="cafe" title="${say('See who is in the café')}">${icon('coffee', { size: 15 })} Café</button>
       <button data-k="court" title="${say('Watch the game')}">${icon('ball', { size: 15 })} ${say('Court')}</button>
       <button data-k="skate" title="${say('See who is skating')}">${icon('skate', { size: 17 })} ${say('Skatepark')}</button>
-      <button data-k="pad" title="${say('See what you can fly')}">${icon('fly', { size: 16 })} ${padName(T.id)}</button>
+      <button data-k="pad" title="${office ? say('See the landing area') : say('See what you can fly')}">${icon('fly', { size: 16 })} ${padName(T.id)}</button>
     </div>
     <div class="legend card">
       <span><i class="dot working"></i>${say('Working')}</span>
@@ -75,7 +75,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
   $('.styles').addEventListener('click', (e) => { const b = e.target.closest('button[data-s]'); if (b && !b.classList.contains('on')) onStyle(b.dataset.s); });
   $('.langs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.l !== lang) setLang(b.dataset.l); });
   $('.areas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) onArea(b.dataset.k); });
-  $('.play').addEventListener('click', () => onPlay());
+  $('.play')?.addEventListener('click', () => onPlay());
   $('.projects ul').addEventListener('click', (e) => {
     const b = e.target.closest('[data-bye]');
     if (b) {

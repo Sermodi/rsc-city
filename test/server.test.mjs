@@ -239,6 +239,42 @@ test('started twice: it says the city is already open, and does not break', () =
   assert.match(r.stdout, new RegExp(`already open at http://localhost:${port}`));
 });
 
+// a city of its own, started with these options and variables: what its page says, and what it writes in the terminal
+async function cityWith(args, extra = {}) {
+  const at = await freePort(), run = spawn(process.execPath, [ENTRY, '--port', String(at), '--no-open', ...args], { env: { ...env, ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let err = ''; run.stderr.on('data', (c) => { err += c; });
+  try {
+    await new Promise((ok, ko) => { run.stdout.once('data', ok); run.once('exit', () => ko(new Error(`the server does not start: ${err}`))); });
+    const again = spawnSync(process.execPath, [ENTRY, '--port', String(at), '--no-open'], { env, encoding: 'utf8', timeout: 8000 });
+    return { page: (await ask(at, '/')).text, demo: (await ask(at, '/?demo&office=0')).text, err, again: again.stdout };
+  } finally { const gone = new Promise((ok) => run.once('close', ok)); run.kill(); await gone; }
+}
+const inOffice = (page) => /window\.RSC_OFFICE=true/.test(page);
+
+test('office mode: with --office or its variable the page is told, whatever the address says', async () => {
+  for (const [args, extra] of [[['--office'], {}], [[], { RSC_CITY_OFFICE: '1' }], [[], { RSC_CITY_OFFICE: 'True' }], [['--office'], { RSC_CITY_OFFICE: '0' }]]) {
+    const { page, demo, err, again } = await cityWith(args, extra);
+    assert.ok(inOffice(page) && inOffice(demo), JSON.stringify([args, extra]));
+    assert.equal(err, '');
+    assert.match(again, /already open/); assert.match(again, /in office mode/, 'started again without it, it says which mode is open');
+  }
+});
+
+test('without office mode the page is the usual one', async () => {
+  assert.equal(inOffice((await ask(port, '/')).text), false);
+  for (const v of ['', '0', 'false', 'no', 'off']) {
+    const { page, err, again } = await cityWith([], { RSC_CITY_OFFICE: v });
+    assert.equal(inOffice(page), false, `"${v}"`);
+    assert.equal(err, ''); assert.doesNotMatch(again, /office mode/);
+  }
+});
+
+test('an odd value in RSC_CITY_OFFICE turns office mode on, and says so', async () => {
+  const { page, err } = await cityWith([], { RSC_CITY_OFFICE: 'perhaps' });
+  assert.ok(inOffice(page));
+  assert.match(err, /RSC_CITY_OFFICE.*perhaps/);
+});
+
 test('with another program on the port, it says how to choose another one', async () => {
   const s = http.createServer((q, a) => a.end('hello, I am something else')).listen(0, '127.0.0.1');
   await new Promise((ok) => s.once('listening', ok));

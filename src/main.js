@@ -29,6 +29,7 @@ import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen
 import { gatherResources, disposeResources } from './gpu.js';
 import { createWhip } from './whip.js';
 import { createKill } from './kill.js';
+import { OFFICE } from './office.js';
 import { createMemPanel } from './mem.js';
 import { createUpdate } from './update.js';
 import { createNotices, noticeOf } from './notices.js';
@@ -65,6 +66,7 @@ scene.add(camera);
 const backdrop = hangSky(T.backdrop ? T.backdrop() : { group: new THREE.Group(), update() {} }, scene);
 document.body.style.setProperty('background', T.css, 'important');
 document.body.dataset.style = T.id;
+document.body.classList.toggle('office', OFFICE);
 backdrop.above(camera);
 
 // bloom: everything neon glows
@@ -211,13 +213,14 @@ const ui = createUI({
   themes: THEMES,
   style: T.id,
   demo: DEMO,
+  office: OFFICE,
 });
 
 const notices = createNotices({ onOpen: (id) => openAgent(id), covered: () => modalOpen() || !!document.querySelector('.killback, .cz-back') });
 const update = createUpdate({ button: ui.version, toast: (t, k) => ui.toast(t, k), demo: DEMO });
 
 // ---------- play mode ----------
-let play = null;
+let play = null; // in office mode it stays like this
 // "Wasteland" button: go straight into the world apart
 const wastelandBtn = document.createElement('button');
 wastelandBtn.className = 'card wastelandbtn';
@@ -229,7 +232,7 @@ wastelandBtn.addEventListener('click', () => {
   if (openId || underground) { exitZone(); setTimeout(() => play.start({ world: 'wasteland' }), 1200); }
   else play.start({ world: 'wasteland' });
 });
-document.body.appendChild(wastelandBtn);
+if (!OFFICE) document.body.appendChild(wastelandBtn);
 
 // "Memory" panel + neighbours selector: changing it rebuilds the city (outside the office and the game)
 let forceRebuild = false;
@@ -374,9 +377,9 @@ function editName(id, anchor) {
 // ---------- whip mode ----------
 // With the whip (button or L key), a click on an idle agent
 // cracks the whip at it and sends it a real message to go on with its task.
-const whip = createWhip({ scene, camera, onToggle: (on) => { if (on) kill?.setOn(false); ui.toast(on ? say('Whip mode: click an idle agent') : say('Whip put away'), 'done'); } });
+const whip = OFFICE ? null : createWhip({ scene, camera, onToggle: (on) => { if (on) kill?.setOn(false); ui.toast(on ? say('Whip mode: click an idle agent') : say('Whip put away'), 'done'); } });
 // gun mode: a shot at an agent kills it and asks whether we really remove it
-const kill = createKill({ scene, camera, onToggle: (on) => { if (on) whip.setOn(false); ui.toast(on ? say('Gun mode: click an agent to delete it') : say('Gun put away'), on ? 'help' : 'done'); } });
+const kill = OFFICE ? null : createKill({ scene, camera, onToggle: (on) => { if (on) whip.setOn(false); ui.toast(on ? say('Gun mode: click an agent to delete it') : say('Gun put away'), on ? 'help' : 'done'); } });
 let whipShown = false;
 const WHIP_TEXT = () => localStorage.getItem('rsc-whip-text') || say('Go on with what you were doing until it is finished.');
 function whipAgent(id, { from = null } = {}) {
@@ -750,7 +753,7 @@ function focusArea(k) {
   const fresh = area !== k;
   area = k;
   lookAt({ cafe: hq.cafe, court: hq.courtArea, skate: hq.skate, pad: hq.pad }[k], { pad: 1.1 });
-  if (k === 'pad' && fresh) ui.toast(say('Press G to go down and fly'), 'done');
+  if (k === 'pad' && fresh && !OFFICE) ui.toast(say('Press G to go down and fly'), 'done');
 }
 
 // ---------- basement: the brain ----------
@@ -900,8 +903,8 @@ addEventListener('keydown', (e) => {
   if ((e.key === 't' || e.key === 'T') && openId && !underground) openBoard(openId);
   if (e.key === 'q' || e.key === 'Q') rotateCamera(-1);
   if (e.key === 'e' || e.key === 'E') rotateCamera(1);
-  if ((e.key === 'l' || e.key === 'L') && !underground) whip.setOn(!whip.on);
-  if ((e.key === 'k' || e.key === 'K') && !underground) kill.setOn(!kill.on);
+  if ((e.key === 'l' || e.key === 'L') && !underground) whip?.setOn(!whip.on);
+  if ((e.key === 'k' || e.key === 'K') && !underground) kill?.setOn(!kill.on);
 });
 
 // click: people first, then brains, then the zone of the floor
@@ -933,7 +936,7 @@ labels.domElement.addEventListener('pointerup', (e) => {
     const hit = ray.ray.intersectBox(_body, _hit);
     if (hit && hit.distanceTo(ray.ray.origin) < near) { near = hit.distanceTo(ray.ray.origin); who = r.id; }
   }
-  if (who) { if (kill.on) killAgent(who); else if (whip.on) whipAgent(who); else openAgent(who); return; }
+  if (who) { if (kill?.on) killAgent(who); else if (whip?.on) whipAgent(who); else openAgent(who); return; }
   const holo = [], boards = [];
   hq.group.traverse((o) => { if (o.userData.brainOf) holo.push(o); if (o.userData.boardOf) boards.push(o); });
   const wb = ray.intersectObjects(boards, false)[0];
@@ -1037,10 +1040,10 @@ function frame(now = performance.now()) {
   }
   if (underground) zones.get(openId)?.basement?.update(dt, t);
   if (!play?.active) backdrop.update(dt, camera.zoom, viewSize / 2, city?.size);
-  whip.update(dt);
-  kill.update(dt);
+  whip?.update(dt);
+  kill?.update(dt);
   const whipShow = !!hq && !underground && !play?.active;
-  if (whipShow !== whipShown) { whipShown = whipShow; whip.shown(whipShow); kill.shown(whipShow); }
+  if (whipShow !== whipShown) { whipShown = whipShow; whip?.shown(whipShow); kill?.shown(whipShow); }
   composer.render();
   labels.render(scene, play?.active ? play.camera : camera);
 }
@@ -1071,7 +1074,7 @@ function onState(state) {
     setInterval(applyDaylight, 60_000);
     ui.ready();
     // you changed the city while playing: you go on playing in the new one
-    if (sessionStorage.getItem('rsc-back-to-play')) { sessionStorage.removeItem('rsc-back-to-play'); setTimeout(() => { if (!play.active) play.start(); }, 600); }
+    if (play && sessionStorage.getItem('rsc-back-to-play')) { sessionStorage.removeItem('rsc-back-to-play'); setTimeout(() => { if (!play.active) play.start(); }, 600); }
   }
   first = false;
 }
@@ -1085,7 +1088,7 @@ function connect() {
 }
 
 crew = createCrew({ scene, getHQ: () => hq, getCity: () => city, onAgent: (id) => openAgent(id), called: (id) => (summoned.get(id) || 0) > Date.now(), demo: DEMO, held: demoHeld });
-play = createPlay({
+if (!OFFICE) play = createPlay({
   scene, renderPass, labels: labels.domElement, backdrop, orthoCamera: camera, T,
   renderer, bloom, hemi, rim, sun, // the Wasteland changes exposure, bloom and lights (and gives them back on return)
   getCity: () => city, getHQ: () => hq, isBlocked: () => modalOpen() || !!document.querySelector('.tagpop'),

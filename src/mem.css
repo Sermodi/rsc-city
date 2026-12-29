@@ -16,4 +16,5 @@
 .memlife .seg button + button { border-left: 1px solid var(--line); }
 .memlife .seg button[aria-checked="true"] { background: #e7b47e; color: #1d1206; }
 .memnote { margin: 8px 0 0; font-size: 11px; color: var(--muted); line-height: 1.35; }
+body.office .mempanel { top: 80px; } /* without the two buttons of the game above */
 body.inside .mempanel, body.playing .mempanel { transform: translateY(-140%); opacity: 0; pointer-events: none; }

@@ -1,15 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Give a project the name you want: press the pencil next to its name, in the panel of its zone.",
-      "You see it all over the city. The folder does not change, and you can go back to its name."
+      "The chat shows the project next to the name of the agent, just as big, so you know which one you are writing to."
     ],
     "es": [
-      "Ponle a un proyecto el nombre que quieras: pulsa el lápiz que hay junto a su nombre, en el panel de su zona.",
-      "Lo ves en toda la ciudad. La carpeta no cambia y puedes volver a su nombre."
+      "El chat enseña el proyecto junto al nombre del agente, igual de grande, para que sepas a cuál escribes."
     ]
   },
   "type": "module",

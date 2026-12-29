@@ -5,6 +5,11 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.19.0 (2026-12-29)
+
+- The chat shows the project next to the name of the agent, at the same size, so you see at a glance which one you are writing to. In a narrow window, the
+  buttons go under the names. Thanks to @heydjbcn.
+
 ## v0.18.0 (2026-12-29)
 
 You can give a project the name you want in the city. Thanks to @Sermodi.

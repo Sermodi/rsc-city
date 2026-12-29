@@ -5,6 +5,11 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.27.0 (2026-12-29)
+
+- Set a project coordinator in Team and board. Give one goal to a team of Claude Code, Codex and Antigravity sessions and follow each handoff.
+- Answer questions in place, review corrections and see the reported checks and outstanding work in one conversation.
+
 ## v0.26.0 (2026-12-29)
 
 - Follow GitHub Copilot CLI sessions and read their conversations in City.

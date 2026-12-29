@@ -12,7 +12,7 @@ export const TRASH_DIR = path.join(HOME_DIR, 'trash');
 // one token per start: without it the server runs nothing
 export const TOKEN = crypto.randomBytes(24).toString('hex');
 
-let state = { hidden: {}, sessions: {}, tags: {}, names: {}, boards: {} };
+let state = { hidden: {}, sessions: {}, tags: {}, names: {}, boards: {}, coordination: {} };
 try { state = { ...state, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch { /* first time */ }
 
 // it also saves while an agent is answering: if the disk fails, warn and go on (it is still in memory
@@ -44,6 +44,7 @@ export function askForUpdates(yes) {
 }
 
 // boards: project folder → cards (tasks.mjs manages them)
+export const coordinationRecords = () => state.coordination;
 export const boards = () => state.boards;
 
 export const isHidden = (id) => !!state.hidden[id];

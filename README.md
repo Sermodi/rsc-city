@@ -231,6 +231,26 @@ through the rest. After a failure or a stop, carry on with "Start now".
 Boards are saved in `~/.rsc-city/state.json`, not in your projects. The queue only moves while the city is running and, after a
 restart, from the moment you open the page. Each project holds 200 cards and keeps the last 40 done.
 
+### One request for the whole team
+
+In the board, click **Set as coordinator** next to an available agent. In **Project conversation**, choose one to four
+teammates and describe the outcome. For example, “Let visitors sign up for the event on mobile and see confirmation
+without leaving the form.” If you need another session, create it from the board first.
+
+The coordinator gives each teammate a goal, context and an acceptance check. They work in turn. Before a handoff the
+coordinator can clarify a mismatch. Expand a step to see its report. The coordinator reviews the combined result and can
+request up to two rounds of corrections. Answer questions in the same conversation to resume at that decision.
+The final review shows the outcome, the checks the coordinator reports performing and any remaining issues.
+City checks that reports and observations are present. The quality of the evidence depends on the coordinator.
+
+- Use available Claude Code, Codex or Antigravity sessions in the same project. Close other windows using these sessions.
+  The team shares the request and reports with the selected providers. Each turn can use quota and change files.
+  City respects saved plan, read-only and `dontAsk` preferences and never requests a permission bypass for the team.
+- One request can run per project. Closing the panel leaves it running. **Stop team** interrupts the run and leaves any
+  changes already made in place. Each submission has a 15-minute limit.
+- City keeps the last ten submissions and reports in `~/.rsc-city/state.json`. After a restart, interrupted work stays
+  in the history and never runs again automatically.
+
 ### The brain: the project wiki as a hologram
 
 <table>
@@ -509,7 +529,7 @@ see it in the chat.
 
 | Place | What is there |
 | :--- | :--- |
-| `~/.rsc-city/state.json` | Tags, names of projects, boards, hidden agents and data from the last 300 sessions you talked to from the city |
+| `~/.rsc-city/state.json` | Tags, names of projects, boards, project conversations, hidden agents and data from the last 300 sessions you talked to from the city |
 | `~/.rsc-city/trash/` | The sessions of deleted agents. Those deleted with an earlier version are still in `~/.rsc-city/papelera/` |
 | `~/.rsc-city/windows/` | The last message for each Claude Code window, and what became of it. What nobody has touched for 3 days is deleted |
 | `~/.rsc-city/attachments/` | A copy of the files you attach in the chat, only for your user. Each one is deleted after 30 days, the next time the city starts |
@@ -633,6 +653,7 @@ The server has no dependencies. The page only uses [three.js](https://threejs.or
 | `live.mjs` | Which sessions are open and which ones wait for your permission |
 | `env.mjs` | A clean environment for what it launches |
 | `tasks.mjs` | Boards, assignments and queues |
+| `coordination.mjs`, `coordination-protocol.mjs`, `team-turn.mjs` | Team requests, handoffs and review |
 | `code.mjs` | Counts the lines of code |
 | `brain.mjs` | Reads the wiki and builds the graph |
 | `office.mjs` | Whether the city starts without the game |
@@ -649,6 +670,7 @@ The server has no dependencies. The page only uses [three.js](https://threejs.or
 | `i18n.js`, `i18n/es.js` | The language and the Spanish catalog |
 | `markdown.js` | Draws the text of agents and notes so that it cannot run anything |
 | `board.js`, `tasks.js`, `tags.js` | Board, tags and names of projects |
+| `coordination.js`, `coordination.css` | Project conversation |
 | `basement.js` | The brain room |
 | `themes/` | The six styles and the Wasteland |
 | `sky.js` | The sky of each style, hung from the world |
@@ -697,6 +719,7 @@ It is internal and may change. Routes with a key need the `x-rsc-token` header.
 | `POST /api/agent/restore` | Yes | Brings it back |
 | `GET /api/trash` | Yes | Hidden or deleted agents |
 | `POST /api/task` | Yes | Cards: `add`, `edit`, `move`, `delete`, `start` |
+| `GET /api/coordination?project=`, `POST /api/coordination` | Yes | History and actions (`select`, `start`, `reply`, `cancel`) |
 | `POST /api/project/name` | Yes | Sets the name of a project in the city |
 | `POST /api/open` | Yes | Opens the folder in VS Code, the terminal or the Finder |
 | `GET /api/mem` | Yes | Memory of the server and the computer |

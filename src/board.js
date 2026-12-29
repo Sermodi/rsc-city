@@ -1,10 +1,12 @@
 // Window of a project: on the left the team (who is who and what they are doing now), on the right
 // the board. A card is assigned with its button or by dragging it onto a worker.
+import { availableForTeam, coordinating, mountCoordination } from './coordination.js';
+import './coordination.css';
 import { icon } from './icons.js';
 import { STATUS_LABEL, timeAgo } from './kit.js';
 import { agentName, readOnlyBadge } from './ui.js';
 import { tagChip } from './tags.js';
-import { accountChip, mayWrite, newChip } from './accounts.js';
+import { accountChip, hidesNew, mayWrite, newChip } from './accounts.js';
 import { openShell, api, wayOf } from './modals.js';
 import { logo, providerOf, readOnlyAgent, writableProviders } from './providers.js';
 import { askInstall } from './install.js';
@@ -25,20 +27,34 @@ export function refreshBoard(projects) {
 
 export function openBoardModal(project, options) {
   const { demo, where, onAgent, onNewAgent, onTag, onStarted, toast } = options;
+  const canCoordinate = !project.readOnly && !demo && !hidesNew();
+  let coordination;
   const m = openShell(project.readOnly ? 'board observed' : 'board', `
     <header class="mhead">
       <div class="mtitle"><div class="mname"><b>${esc(project.name)}</b><span class="count"></span>${project.readOnly ? readOnlyBadge() : ''}</div>
       <div class="msub">${project.readOnly ? say('Open a session to view its history and tool activity.') : say('What each agent does shows up by itself. Write tasks and hand them out: drag one onto somebody or press “Assign”. If they are busy, it waits in their queue.')}</div></div>
       <div class="mactions"><button class="x" title="${say('Close (Esc)')}">${icon('x', { size: 16 })}</button></div>
     </header>
+    ${canCoordinate ? `<nav class="coord-nav" aria-label="${say('Project views')}"><button data-view="board" aria-pressed="true">${icon('board')} ${say('Task board')}</button>
+      <button data-view="coordination" aria-pressed="false">${icon('branch')} ${say('Project conversation')}</button></nav>` : ''}
     <div class="bbody">
       <aside class="team"><h4>${say('Team')} ${project.readOnly ? '' : `<button class="mini" data-a="newagent">${icon('plus', { size: 12 })} ${say('Agent')}</button>`}</h4><ul></ul></aside>
       ${project.readOnly ? '' : `<section class="bcols">${COLUMNS.map((c) => `<div class="bcol" data-col="${c.id}" style="--k:${c.color}"><h4>${c.label}<span></span></h4>
         ${c.id === 'todo' ? `<form class="badd"><textarea rows="2" maxlength="2000" placeholder="${say('New task…')}" aria-label="${say('New task')}"></textarea><div><input maxlength="28" placeholder="${say('Tag')}" aria-label="${say('Tag')}"><button class="mini ok">${icon('plus', { size: 12 })} ${say('Add')}</button></div></form>` : ''}
         <div class="cards"></div></div>`).join('')}</section>`}
-    </div>`, () => { live = null; closePicker(); });
+    </div>${canCoordinate ? `<section class="coord-panel" aria-label="${say('Project conversation')}" hidden></section>` : ''}`, () => { live = null; coordination?.close(); closePicker(); });
   const $ = (s) => m.querySelector(s);
   let p = project, drag = null, picker = null, last = '', editing = false;
+
+  if (canCoordinate) coordination = mountCoordination($('.coord-panel'), project);
+  function view(chat) {
+    if (!coordination) return;
+    $('.bbody').hidden = chat;
+    $('.coord-panel').hidden = !chat;
+    $('.msub').hidden = chat;
+    for (const b of m.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(chat === (b.dataset.view === 'coordination')));
+    if (chat) coordination.open(); else coordination.hide();
+  }
 
   // agy is missing: how to install it and, when it is there, the same again
   const lookAgy = async () => (await (await api(`/api/project/caps?project=${encodeURIComponent(p.path)}&provider=antigravity`)).json()).missing;
@@ -52,6 +68,7 @@ export function openBoardModal(project, options) {
   }
   async function give(id, agent, provider = 'claude') {
     closePicker();
+    if (agent?.coordinating) return toast(say('This agent is busy with a team request.'), 'help');
     if (readOnlyAgent(agent || { provider }, p)) return toast(say('{name} can only be watched for now', { name: agent ? agentName(agent.id) : providerOf(provider).name }), 'help'); // a watched agent never runs the task: it would sit in its queue forever
     // in the queue it goes out later, when you may not be here: it asks now, however it would get there today
     if (agent && !(await mayWrite(agent, { way: demo || !free(agent) ? null : () => wayOf(agent) }))) return;
@@ -70,19 +87,22 @@ export function openBoardModal(project, options) {
   function render(next) {
     const modeChanged = !!next.readOnly !== !!p.readOnly;
     p = next;
-    if (modeChanged) { openBoardModal(next, options); return; }
+    if (modeChanged || canCoordinate !== (!p.readOnly && !demo && !hidesNew())) { openBoardModal(next, options); return; }
+    coordination?.update(next);
     if (drag || editing) return; // nothing moves under the mouse or while you type
     const cols = boardOf(p);
     const team = [...p.agents].sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.lastActivity - a.lastActivity);
     const teamHtml = team.map((a) => {
       const readOnly = readOnlyAgent(a, p);
-      return `<li data-agent="${esc(a.id)}" class="${a.status}${readOnly ? ' observed' : free(a) ? ' free' : ''}" tabindex="0" title="${say('Open its chat')}">
+      return `<li data-agent="${esc(a.id)}" class="${a.status}${readOnly ? ' observed' : a.coordinating ? ' reserved' : free(a) ? ' free' : ''}" tabindex="0" title="${say('Open its chat')}">
         <img src="${logo(a.provider)}" alt="${providerOf(a.provider).name}"><div>
         <p><b>${esc(agentName(a.id))}</b>${readOnly ? readOnlyBadge() : `<button class="tagedit" data-a="tag">${a.tag ? tagChip(a.tag) : `${icon('tag', { size: 11 })} ${say('Tag')}`}</button>`}${accountChip(a.account)}<span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></p>
         <p class="now">${esc(!readOnly && free(a) ? where(a.id) || ts(a.activity) : ts(a.activity))}</p>
         <p class="what">${esc(a.title || a.prompt || '')}</p>
         ${a.subagents?.length ? `<p class="subs">${icon('screen', { size: 11 })} ${tn(a.subagents.length, '{n} subagent', '{n} subagents')}</p>` : ''}
         ${waiting(a)}
+        ${canCoordinate && p.coordination?.leadId === a.id ? `<p class="coord-lead-mark">${icon('branch', { size: 12 })} ${say('Coordinator')}</p>` :
+          canCoordinate && !coordinating(p.coordination?.status) && availableForTeam(p, a) ? `<button class="coord-assign" data-a="coordinator">${icon('branch', { size: 12 })} ${say('Set as coordinator')}</button>` : ''}
         <small>${readOnly ? providerOf(a.provider).name + ' · ' : ''}${esc(timeAgo(Date.now() - a.lastActivity))}</small></div></li>`;
     }).join('') || `<li class="none">${p.readOnly ? say('No recent sessions.') : say('Nobody yet. Assign a task or create an agent.')}</li>`;
     const colHtml = p.readOnly ? [] : COLUMNS.map((c) => cols[c.id].map((k) => `<article class="bcard ${k.auto ? 'auto' : ''}" data-id="${esc(k.id)}" ${k.agent ? `data-agent="${esc(k.agent.id)}"` : ''} ${k.auto || c.id === 'doing' || c.id === 'help' ? '' : 'draggable="true"'}>
@@ -109,7 +129,7 @@ export function openBoardModal(project, options) {
   function closePicker() { picker?.remove(); picker = null; }
   function pick(id, anchor) {
     closePicker();
-    const ok = [...p.agents].filter((a) => !readOnlyAgent(a, p)).sort((a, b) => free(b) - free(a) || queueOf(p, a.id).length - queueOf(p, b.id).length), r = anchor.getBoundingClientRect();
+    const ok = [...p.agents].filter((a) => !readOnlyAgent(a, p) && !a.coordinating).sort((a, b) => free(b) - free(a) || queueOf(p, a.id).length - queueOf(p, b.id).length), r = anchor.getBoundingClientRect();
     picker = document.createElement('div');
     picker.className = 'tagpop bpick';
     picker.innerHTML = `<h5>${say('Who gets it?')}</h5>
@@ -141,8 +161,11 @@ export function openBoardModal(project, options) {
   });
   m.addEventListener('click', (e) => {
     if (picker && !picker.contains(e.target)) closePicker();
+    const viewButton = e.target.closest('[data-view]');
+    if (viewButton) return view(viewButton.dataset.view === 'coordination');
     const a = e.target.closest('[data-a]')?.dataset.a, card = e.target.closest('.bcard'), who = e.target.closest('[data-agent]')?.dataset.agent;
     if (p.readOnly) { if (who) onAgent(who); return; }
+    if (a === 'coordinator') { view(true); coordination?.select(who); return; }
     if (a === 'newagent') return onNewAgent(p);
     if (a === 'tag') return onTag(who, e.target.closest('[data-a]'));
     if (a === 'give') return pick(card.dataset.id, e.target);
@@ -162,7 +185,7 @@ export function openBoardModal(project, options) {
     box.addEventListener('blur', () => end(true));
   }
   m.addEventListener('dragstart', (e) => { const c = e.target.closest?.('.bcard'); if (!c?.draggable || p.readOnly) return; drag = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); m.classList.add('dragging'); });
-  const spot = (e) => e.target.closest?.('.team li[data-agent]:not(.observed), [data-col="todo"], [data-col="doing"], [data-col="done"]');
+  const spot = (e) => e.target.closest?.('.team li[data-agent]:not(.observed):not(.reserved), [data-col="todo"], [data-col="doing"], [data-col="done"]');
   m.addEventListener('dragover', (e) => { const s = drag && spot(e); m.querySelectorAll('.over').forEach((x) => x !== s && x.classList.remove('over')); if (s) { e.preventDefault(); s.classList.add('over'); } });
   const dropped = () => { drag = null; m.classList.remove('dragging'); m.querySelectorAll('.over').forEach((x) => x.classList.remove('over')); };
   m.addEventListener('dragend', () => { dropped(); render(p); });
@@ -177,4 +200,5 @@ export function openBoardModal(project, options) {
 
   live = { id: project.id, render };
   render(project);
+  if (coordinating(project.coordination?.status) || project.coordination?.status === 'needs_input') view(true);
 }

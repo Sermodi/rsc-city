@@ -260,7 +260,7 @@ Se reconoce por tener `.rsc/` o `.rsc.json` junto a `02-DOCS/`. La ciudad solo l
 commits de los últimos 30 días. Desde ahí vas a su zona, abres un agente nuevo, o abres la carpeta en VS Code o en el Finder. El interruptor
 quita el proyecto de la sede, que se rehace con los que queden.
 
-### Cuatro estilos
+### Seis estilos
 
 <table>
 <tr>
@@ -273,8 +273,11 @@ quita el proyecto de la sede, que se rehace con los que queden.
 </tr>
 </table>
 
+Y dos más: **Rejilla de neón** (`neon`), un mundo negro dibujado con luz, y **Café y pisos** (`cafe`), una manzana de ladrillo al sol de la
+tarde, con taxis amarillos y una cafetería.
+
 Se cambia arriba a la derecha y se recuerda. La luz sigue tu hora y de noche se encienden las ventanas, salvo en el puerto
-espacial, donde siempre es de noche.
+espacial y en la rejilla de neón, donde siempre es de noche.
 
 ¿Quieres hacer uno? El contrato está en [src/themes/README.md](src/themes/README.md).
 
@@ -449,7 +452,7 @@ café, a la cancha o al skatepark. La ciudad acaba en la calle que rodea la sede
 | :--- | :--- |
 | `demo` | Sede de ejemplo, sin agentes reales |
 | `style` | `space`, `urban`, `medieval`, `mars` |
-| `hour` | De 0 a 23. Fuerza la hora (no afecta al puerto espacial) |
+| `hour` | De 0 a 23. Fuerza la hora (no afecta al puerto espacial ni a la rejilla de neón) |
 | `lang` | `en`, `es`. El idioma, solo mientras esté en la dirección |
 | `life` | `few`, `medium`, `many`. Cuánta gente hay por la calle |
 
@@ -646,7 +649,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `markdown.js` | Pinta el texto de agentes y notas sin que pueda ejecutar nada |
 | `board.js`, `tasks.js`, `tags.js` | Tablón, etiquetas y nombres de proyectos |
 | `basement.js` | La sala del cerebro |
-| `themes/` | Los cuatro estilos y el Páramo |
+| `themes/` | Los seis estilos y el Páramo |
 | `sky.js` | El cielo de cada estilo, fijo al mundo |
 | `city.js`, `districts.js`, `life.js` | Calles, barrios y vecinos |
 | `person.js`, `people/` | Personas animadas |
@@ -707,7 +710,7 @@ Es interna y puede cambiar. Las rutas con clave piden la cabecera `x-rsc-token`.
   `src/i18n/es.js`. Las pruebas avisan si falta una, si sobra o si queda español fuera del catálogo.
 - Los agentes son personas, nunca robots.
 - En la interfaz, iconos dibujados con `icon()`, nunca emojis.
-- Un cambio visual se mira en los cuatro estilos.
+- Un cambio visual se mira en los seis estilos.
 - La pausa de 8 segundos de la cola y su freno tras un fallo se quedan: evitan gastar en cadena.
 
 **Para publicar una versión:** en la pull request, `npm version X.Y.Z --no-git-tag-version`, su sección en

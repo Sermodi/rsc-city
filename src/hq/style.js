@@ -32,6 +32,20 @@ const STYLES = {
     roof: 0xebe5d8, roofTrim: 0xe0622a, sky: 0xffd0a0, pave: 0xc9a88c, paveB: 0xb08a6c, lawn: 0x9a5a3a,
     court: 0x9a4526, courtB: 0x7a3a20, line: 0xffe2c0, lamp: 0xffe2c0, text: '#3a2a20',
   },
+  neon: {
+    glow: true, floor: ['#0c1522', '#0a111c', '#0f1a29'], floorKind: 'deck', hall: 0x121e30, base: 0x0a1422, facade: 0x1a2433, trim: 0x0a1422,
+    desk: 0x1a2a40, leg: 0x3a4a62, chair: 0x24344c, soft: [0x14506a, 0x6a3a12, 0x5e1a44], wood: 0x24344c, woodDark: 0x16202f, metal: 0x5a6b84, dark: 0x070c15,
+    pot: 0x1a2433, leaf: [0x38e1ff, 0x2dd4bf, 0x1f9fb8], counter: 0x1a2a40, carpet: 0.7, carpetTo: 0x0c1522,
+    roof: 0x101a29, roofTrim: 0x24344c, sky: 0x38e1ff, pave: 0x0f1927, paveB: 0x0a111c, lawn: 0x0c2630,
+    court: 0x0c1522, courtB: 0x1a1230, line: 0x38e1ff, lamp: 0x9fe8ff, text: '#dff8ff',
+  },
+  cafe: {
+    glow: false, floor: ['#b07a4c', '#a06c42', '#bd8757'], floorKind: 'planks', hall: 0xe6d6bb, base: 0xbfb5a4, facade: 0xa35a3c, trim: 0x1d2026,
+    desk: 0xf1e4cc, leg: 0x3a2a22, chair: 0x2f6f5e, soft: [0xe0792b, 0x7a4ea0, 0x2f6f5e], wood: 0xa0764f, woodDark: 0x6b4a33, metal: 0xb8b2a6, dark: 0x1d2026,
+    pot: 0xf1e4cc, leaf: [0x5fb36a, 0x4fa35e, 0x3f9455], counter: 0xa0764f, carpet: 0.42, carpetTo: 0xf1e4cc,
+    roof: 0x5a5550, roofTrim: 0xf1e4cc, sky: 0xffd9a8, pave: 0xd8cbb3, paveB: 0xc2ad8f, lawn: 0x8fbf6a,
+    court: 0xc46a42, courtB: 0x2f6f5e, line: 0xf1e4cc, lamp: 0xffc27a, text: '#3a2a22',
+  },
 };
 
 export const hqStyle = () => STYLES[T.id] || STYLES.urban;

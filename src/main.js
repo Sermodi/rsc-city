@@ -1007,12 +1007,12 @@ function hourNow() {
   return d.getHours() + d.getMinutes() / 60;
 }
 
-// at night: less sun, dark sky and lit windows (the HQ, the blocks and the houses). In space
-// the light is constant. ?hour=22 forces an hour.
+// at night: less sun, dark sky and lit windows (the HQ, the blocks and the houses). In space and
+// in the neon grid the light is constant. ?hour=22 forces an hour.
 let nightGlow = 0; // 0 = day, 1 = deep night
 const baseLights = { sun: sun.intensity, hemi: hemi.intensity, rim: rim.intensity };
 function applyDaylight() {
-  if (T.id === 'space') return;
+  if (T.id === 'space' || T.id === 'neon') return;
   const h = hourNow();
   // dawn from 6 to 8, dusk from 19 to 21
   const day = h < 6 || h > 21 ? 0 : h < 8 ? (h - 6) / 2 : h > 19 ? 1 - (h - 19) / 2 : 1;

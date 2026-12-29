@@ -116,6 +116,7 @@ export const MODELS = {
 export const ROLE_MODELS = { police: ['m-swat', 'f-soldier'], fallback: 'm-casual-2', player: 'm-casual-hoodie' };
 // what each city style dresses with (weights per type) and who sits in the offices
 export const POOLS = {
+  neon: { citizen: 1, office: 0.4, worker: 0.2, guard: 0.05, space: 0.9, medieval: 0 },
   urban: { citizen: 1, office: 0.45, worker: 0.25, guard: 0.04, space: 0.03, medieval: 0.02 },
   space: { citizen: 1, office: 0.4, worker: 0.2, guard: 0.05, space: 0.9, medieval: 0 },
   mars: { citizen: 0.8, office: 0.3, worker: 0.4, guard: 0.05, space: 1.2, medieval: 0 },
@@ -124,6 +125,7 @@ export const POOLS = {
   wasteland: { citizen: 0.9, office: 0, worker: 0.9, guard: 0.3, space: 0, medieval: 0.45 },
 };
 export const AGENT_POOLS = {
+  neon: { office: 1, citizen: 0.4, space: 0.6 },
   urban: { office: 1, citizen: 0.6 },
   space: { office: 1, citizen: 0.4, space: 0.6 },
   mars: { office: 1, citizen: 0.4, space: 0.8 },

@@ -5,6 +5,16 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.25.0 (2026-12-29)
+
+Two new styles for the city. Thanks to @QuantumEdu.
+
+**New**
+
+- **Neon grid:** a black world drawn with light, with lanes of cyan and orange, light cycles and a force field at the edge. It is always night.
+- **Café & flats:** a brick block in the afternoon sun, with fire escapes, yellow cabs and a coffee shop with an orange couch.
+- Choose them at the top right, or with `?style=neon` and `?style=cafe`.
+
 ## v0.24.0 (2026-12-29)
 
 The agents of Hermes live in the city too. For now, you can only watch them. Thanks to @nicolasramos.

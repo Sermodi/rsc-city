@@ -1,13 +1,17 @@
 {
   "name": "rsc-city",
-  "version": "0.16.6",
+  "version": "0.17.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "In the Projects window, the buttons and the long names stay inside their card, also in a narrow window."
+      "What you write in the chat goes into the turn Claude Code is running, without waiting for it to end.",
+      "If your plugin is an old one, the chat offers to update it. Then type /reload-plugins in the windows you had open.",
+      "Cards from the board still wait for the turn to end."
     ],
     "es": [
-      "En la ventana de proyectos, los botones y los nombres largos ya no se salen de su tarjeta, tampoco si la ventana es estrecha."
+      "Lo que escribes en el chat entra en el turno que Claude Code tiene en marcha, sin esperar a que acabe.",
+      "Si tu complemento es antiguo, el chat te ofrece actualizarlo. Después escribe /reload-plugins en las ventanas que tenías abiertas.",
+      "Las tarjetas del tablón siguen esperando a que el turno acabe."
     ]
   },
   "type": "module",

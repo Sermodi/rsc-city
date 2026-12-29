@@ -5,6 +5,21 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.17.0 (2026-12-29)
+
+What you write in the chat goes into the turn that is running. Thanks to @heydjbcn.
+
+**New**
+
+- **It no longer waits for the turn to end.** If Claude Code is open in a window and busy, your message goes in at its next step, like pressing Enter
+  in that window. It needs Claude Code 2.1.333 or later; an older one waits, as before.
+- **Cards still wait.** A card from the board is another job, so it goes in when the turn ends.
+
+**What you have to do**
+
+- The plugin of the city goes from 1.0.0 to 1.1.0. If you have the old one, the chat offers **Update**. Then type `/reload-plugins` in the windows
+  you already had open.
+
 ## v0.16.6 (2026-12-29)
 
 - In the Projects window, the buttons of a card stay inside it, long names wrap, and the header fits in a narrow window. Thanks to @heydjbcn.

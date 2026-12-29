@@ -269,12 +269,13 @@ body.underground .newest:not(:empty) { display: block; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--muted); font: 600 12px inherit; font-family: inherit; padding: 5px 10px; cursor: pointer; }
 .seg button.on { background: rgba(56, 225, 255, .16); color: var(--cyan); }
-.mbody { flex: 1; display: grid; grid-template-columns: 1fr 300px; min-height: 0; }
+/* minmax(0, …): a long line in a message must not push the side column out of the window */
+.mbody { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 0; }
 
 /* chat */
 .chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
 .msgs { flex: 1; overflow: auto; overflow-anchor: none; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
-.msg { max-width: 82%; flex: none; font-size: 16px; line-height: 1.5; }
+.msg { max-width: 82%; flex: none; font-size: 16px; line-height: 1.5; overflow-wrap: break-word; }
 .msg.user { align-self: flex-end; background: linear-gradient(135deg, rgba(56, 225, 255, .22), rgba(59, 63, 216, .28)); border: 1px solid rgba(56, 225, 255, .3); padding: 10px 14px; border-radius: 16px 16px 4px 16px; }
 .msg.assistant { align-self: flex-start; display: flex; gap: 10px; }
 .msg.assistant img { width: 26px; height: 26px; border-radius: 8px; background: #fff; padding: 3px; flex: none; margin-top: 2px; }
@@ -439,7 +440,7 @@ body.underground .newest:not(:empty) { display: block; }
 
 /* note card */
 .modal.note { width: min(1060px, calc(100vw - 48px)); }
-.modal.note .mbody { grid-template-columns: 1fr 280px; }
+.modal.note .mbody { grid-template-columns: minmax(0, 1fr) 280px; }
 .modal.note .mname { font-size: 24px; }
 .props { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .props span { font: 11px var(--mono); border: 1px solid rgba(139, 92, 246, .35); background: rgba(139, 92, 246, .1); color: #ddd6fe; padding: 2px 8px; border-radius: 8px; }
@@ -454,7 +455,7 @@ body.underground .newest:not(:empty) { display: block; }
 .links a { color: #e2dcff; cursor: pointer; font-size: 13px; display: block; }
 .links small { font: 10px var(--mono); color: var(--muted); }
 .links .none { color: var(--muted); font-size: 12px; }
-@media (max-width: 860px) { .mbody, .modal.note .mbody { grid-template-columns: 1fr; } .caps, .links { display: none; } }
+@media (max-width: 860px) { .mbody, .modal.note .mbody { grid-template-columns: minmax(0, 1fr); } .caps, .links { display: none; } }
 .panel::-webkit-scrollbar, .newest::-webkit-scrollbar, .projects::-webkit-scrollbar, .modal ::-webkit-scrollbar { width: 8px; height: 8px; }
 .panel::-webkit-scrollbar-track, .newest::-webkit-scrollbar-track, .projects::-webkit-scrollbar-track, .modal ::-webkit-scrollbar-track { background: transparent; }
 .panel::-webkit-scrollbar-thumb, .newest::-webkit-scrollbar-thumb, .projects::-webkit-scrollbar-thumb, .modal ::-webkit-scrollbar-thumb { background: rgba(56, 225, 255, .18); border-radius: 4px; }

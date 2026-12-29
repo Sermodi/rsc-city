@@ -1,13 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.16.4",
+  "version": "0.16.5",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "On Windows, the city no longer hangs when an agent works in a folder with no repository above it."
+      "A long line in the chat no longer pushes the skills and MCPs out of the window."
     ],
     "es": [
-      "En Windows, la ciudad ya no se cuelga cuando un agente trabaja en una carpeta que no está dentro de ningún repositorio."
+      "Una línea larga en el chat ya no saca de la ventana las skills y los MCPs."
     ]
   },
   "type": "module",

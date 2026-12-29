@@ -5,6 +5,10 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.16.5 (2026-12-29)
+
+- A long line in the chat (a command, a path or a table) no longer pushes the skills and MCPs out of the window. Thanks to @Sermodi.
+
 ## v0.16.4 (2026-12-29)
 
 - On Windows, the city no longer hangs when an agent works in a folder with no repository above it. Thanks to @xavierguich.

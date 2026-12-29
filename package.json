@@ -1,15 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "The agents of Hermes live in the city too: you see what they do and read their conversation.",
-      "For now you can only watch them. The city never writes in the database of Hermes."
+      "Two new styles: Neon grid, a black world drawn with light, and Café & flats, a brick block in the afternoon sun.",
+      "Choose them at the top right of the city."
     ],
     "es": [
-      "Los agentes de Hermes también viven en la ciudad: ves lo que hacen y lees su conversación.",
-      "Por ahora solo los puedes mirar. La ciudad nunca escribe en la base de datos de Hermes."
+      "Dos estilos nuevos: Rejilla de neón, un mundo negro dibujado con luz, y Café y pisos, una manzana de ladrillo al sol de la tarde.",
+      "Elígelos arriba a la derecha de la ciudad."
     ]
   },
   "type": "module",

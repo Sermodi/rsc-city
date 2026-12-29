@@ -38,4 +38,4 @@ Helpers in `src/kit.js`: `mat`, `box`, `cyl`, `at`, `neon`, `neonBox`, `neonFram
 Performance: use `InstancedMesh` for repeated things (cobbles, windows, tiles) and shared materials (`mat()` already caches them).
 Never robots: people are people.
 
-The HQ colours of each style (floor, furniture, court) are in `src/hq/style.js`.
+The HQ colours of each style (floor, furniture, court) are in `src/hq/style.js`, and those of the districts in `src/districts.js`. A style without its own gets the ones of City.

@@ -511,7 +511,7 @@ body.inside .styles, body.inside .play { transform: translateY(-140%); opacity: 
 .projects li .hide { border: 0; background: transparent; color: var(--muted); width: 20px; height: 20px; border-radius: 6px; cursor: pointer; opacity: 0; font-size: 11px; flex: none; }
 .projects li:hover .hide { opacity: .8; }
 .projects li .hide:hover { background: rgba(239, 68, 68, .2); color: #fecaca; }
-body[data-style='urban'], body[data-style='medieval'], body[data-style='mars'] { --card: rgba(14, 18, 32, .78); }
+body[data-style='urban'], body[data-style='medieval'], body[data-style='mars'], body[data-style='cafe'] { --card: rgba(14, 18, 32, .78); }
 
 /* ---------- play mode ---------- */
 body.playing #ui > *:not(.toasts) { opacity: 0; pointer-events: none; transform: none; }
@@ -725,10 +725,11 @@ body.inside .totals { left: 440px; transform: none; }
 body.underground .styles { opacity: 0; pointer-events: none; }
 body.playing.balling #ui > .styles { display: none; }
 body.playing #ui > .styles { opacity: 1; pointer-events: auto; top: 70px; right: auto; left: 18px; }
-@media (max-width: 1420px) { .styles button:not(.on) em { max-width: 0; } .styles button:not(.on):hover em { max-width: 130px; } }
+/* six names only fit next to the totals in a very wide window: in the rest, the one you have */
+@media (max-width: 2000px) { .styles button:not(.on) em { max-width: 0; } .styles button:not(.on):hover em { max-width: 130px; } }
 @media (max-width: 1240px) { .totals { left: 440px; transform: none; padding: 6px 4px; gap: 0; } .tot { min-width: 0; padding: 4px 8px; } .tot b { font-size: 18px; } .tot span { font-size: 10px; } }
 @media (max-width: 1280px) { body.inside .totals { display: none; } }
-@media (max-width: 1080px) { .tot span { display: none; } .tot { min-width: 40px; } }
+@media (max-width: 1180px) { .tot span { display: none; } .tot { min-width: 40px; } }
 @media (max-width: 900px) { body.inside .styles { right: 18px; } }
 
 /* A single pane on phones, including landscape with the keyboard open. */

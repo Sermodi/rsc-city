@@ -259,7 +259,7 @@ A project counts if it has `.rsc/` or `.rsc.json` next to `02-DOCS/`. The city o
 the last 30 days. From there you go to its zone, open a new agent, or open the folder in VS Code or the Finder. The switch takes the
 project out of the HQ, which is rebuilt with the ones left.
 
-### Four styles
+### Six styles
 
 <table>
 <tr>
@@ -272,8 +272,11 @@ project out of the HQ, which is rebuilt with the ones left.
 </tr>
 </table>
 
+And two more: **Neon grid** (`neon`), a black world drawn with light, and **Café & flats** (`cafe`), a brick block in the afternoon sun, with
+yellow cabs and a coffee shop.
+
 Change it at the top right; it is remembered. The light follows your clock and the windows light up at night, except in the
-spaceport, where it is always night.
+spaceport and the neon grid, where it is always night.
 
 Want to make one? The contract is in [src/themes/README.md](src/themes/README.md).
 
@@ -438,7 +441,7 @@ café, the court or the skatepark. The city ends at the street around the HQ and
 | `demo` | Sample HQ, with no real agents |
 | `lang` | `en`, `es`. The language, only while it is in the address |
 | `style` | `space`, `urban`, `medieval`, `mars` |
-| `hour` | 0 to 23. Forces the time of day (the spaceport ignores it) |
+| `hour` | 0 to 23. Forces the time of day (the spaceport and the neon grid ignore it) |
 | `life` | `few`, `medium`, `many`. How many people are in the street |
 
 **The browser remembers** the language, the style, the neighbours, the hidden projects, who you sent home, the model and mode, your
@@ -635,7 +638,7 @@ The server has no dependencies. The page only uses [three.js](https://threejs.or
 | `markdown.js` | Draws the text of agents and notes so that it cannot run anything |
 | `board.js`, `tasks.js`, `tags.js` | Board, tags and names of projects |
 | `basement.js` | The brain room |
-| `themes/` | The four styles and the Wasteland |
+| `themes/` | The six styles and the Wasteland |
 | `sky.js` | The sky of each style, hung from the world |
 | `city.js`, `districts.js`, `life.js` | Streets, districts and neighbours |
 | `person.js`, `people/` | Animated people |
@@ -696,7 +699,7 @@ It is internal and may change. Routes with a key need the `x-rsc-token` header.
   `src/i18n/es.js`. The tests tell you if one is missing, left over, or if there is Spanish outside the catalog.
 - Agents are people, never robots.
 - In the interface, icons are drawn with `icon()`, never emojis.
-- Look at a visual change in all four styles.
+- Look at a visual change in all six styles.
 - The queue's 8-second pause and its stop after a failure stay: they keep one error from spending through the rest.
 
 **To release a version:** in the pull request, `npm version X.Y.Z --no-git-tag-version`, its section in

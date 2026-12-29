@@ -674,6 +674,10 @@ export default {
     // themes/space.js
     'Spaceport': 'Puerto espacial',
 
+    // themes/neon.js and themes/cafe.js
+    'Neon grid': 'Rejilla de neón',
+    'Café & flats': 'Café y pisos',
+
     // with a number, a name or a word that changes
     'baskets': 'canastas',
     '{n} baskets': '{n} canastas',

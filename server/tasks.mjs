@@ -149,7 +149,7 @@ export function runQueues(project, agents, onChange) {
     }
     goneSince.delete(id);
     // only if it has really finished: not asking, not interrupted, not halfway through another card
-    if (a.status !== 'done' || isRunning(id) || onItsWay(id) || queue[0].held || doingOf(project, id).length || Date.now() - a.lastActivity < QUEUE_PAUSE_MS) continue;
+    if (a.coordinating || a.status !== 'done' || isRunning(id) || onItsWay(id) || queue[0].held || doingOf(project, id).length || Date.now() - a.lastActivity < QUEUE_PAUSE_MS) continue;
     const c = queue[0], { provider, model, mode } = c;
     const other = launchedElsewhere(c);
     if (!other) launch(project, c, { agent: a, provider, model, mode }, onChange);

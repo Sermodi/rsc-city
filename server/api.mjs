@@ -5,7 +5,9 @@ import { pipeline } from 'node:stream';
 import { selectedLog } from './sources.mjs';
 import { collect, knownProject } from './collect.mjs';
 import { brainGraph, noteDetail } from './brain.mjs';
-import { TOKEN, hiddenList, setTag, setName } from './state.mjs';
+import { createCoordination } from './coordination.mjs';
+import { occupied, teamTurn } from './team-turn.mjs';
+import { TOKEN, saveState, coordinationRecords, hiddenList, setTag, setName } from './state.mjs';
 import { capabilities, stop, isRunning, markStopped, remove, restore, openPath, MODELS, MODES, providerOf, sawModel } from './agents.mjs';
 import { history, detail, stampOf } from './history.mjs';
 import { missingAgy } from './antigravity.mjs';
@@ -72,6 +74,19 @@ let last = null;
 let timer = null;
 let closed = false;
 
+const teams = createCoordination({
+  records: coordinationRecords(), projectFor: (path) => last?.projects.find((p) => p.path === path),
+  persist: saveState, notify: pushTasks, occupied, turn: teamTurn,
+});
+
+function showTeam(p) {
+  p.coordination = teams.summary(p.path);
+  for (const a of p.agents) {
+    if (teams.reserved(a.id)) a.coordinating = true;
+    else delete a.coordinating;
+  }
+}
+
 // the program that is missing to talk to this one; the page tells you how to install it
 const lack = (provider) => (provider === 'antigravity' ? { missing: missingAgy() } : {});
 const NO_AGY = () => ({ error: 'The Antigravity program, agy, is not installed on this computer', missing: missingAgy() });
@@ -82,6 +97,7 @@ function withTasks(state) {
   joinBoards((folder) => copyOf(folder)?.main);
   for (const p of state.projects) {
     if (p.readOnly) { p.tasks = []; continue; }
+    showTeam(p);
     const local = p.agents.filter((a) => !a.readOnly);
     local.forEach(markStopped);
     settleTasks(p.path, local);
@@ -93,8 +109,11 @@ function withTasks(state) {
 }
 // after touching the board: it shows at once, without waiting for the next read
 function pushTasks() {
-  if (!last) return;
-  for (const p of last.projects) p.tasks = p.readOnly ? [] : tasksOf(p.path);
+  if (!last || closed) return;
+  for (const p of last.projects) {
+    p.tasks = p.readOnly ? [] : tasksOf(p.path);
+    if (!p.readOnly) showTeam(p);
+  }
   const data = `data: ${JSON.stringify(last)}\n\n`;
   for (const res of clients) res.write(data);
 }
@@ -114,6 +133,7 @@ async function refresh() {
 // before handing over to a new version: nothing is left reading, and the pages reconnect to the other one
 export function hangUp() {
   closed = true;
+  teams.shutdown();
   clearInterval(timer);
   for (const res of clients) res.end();
   clients.clear();
@@ -189,10 +209,36 @@ export async function handleApi(req, res) {
     const q = (k) => url.searchParams.get(k) || '';
     const isPost = req.method === 'POST';
     const data = isPost ? await body(req) : {};
+    if (url.pathname === '/api/coordination') {
+      const project = isPost ? data.project : q('project');
+      if (closed || !((isPost && data.action === 'cancel') ||
+          (knownProject(project) && last.projects.some((p) => p.path === project && !p.readOnly)))) {
+        json(res, 404, { error: 'Unknown project' });
+        return true;
+      }
+      try {
+        json(res, 200, isPost ? teams.act(data) : teams.get(project));
+      } catch (err) {
+        const problems = {
+          busy: { error: 'Choose available agents in this project' },
+          active: { error: 'This team is already coordinating' },
+          text: { error: 'Write a goal of up to 4000 characters' },
+          stale: { error: 'That run is no longer active' },
+          invalid: { error: 'Invalid coordination request' },
+        };
+        if (!Object.hasOwn(problems, err.code)) throw err;
+        json(res, ['text', 'invalid'].includes(err.code) ? 400 : 409, problems[err.code]);
+      }
+      return true;
+    }
     // Check before providerOf can fall back to a local CLI, and before id-only
     // actions (stop) or the new-session fallback can act on a foreign session.
     if (isPost && (url.pathname.startsWith('/api/agent/') || url.pathname === '/api/task')) {
       const id = url.pathname === '/api/task' ? data.agentId : data.id;
+      if (teams.reserved(id)) {
+        json(res, 409, { error: 'This team is already coordinating' });
+        return true;
+      }
       const observed = id && last.projects.some((p) => p.agents.some((a) => a.readOnly && a.id === id));
       if (observed || selectedLog(data.provider, id)?.readOnly || data.provider === 'copilot' || last.projects.some((p) => p.readOnly && p.path === data.project)) {
         json(res, 403, { error: 'Read-only session' });

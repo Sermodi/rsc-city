@@ -1,17 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Follow GitHub Copilot CLI sessions and read their conversations in City.",
-      "Combine Claude Code or Codex session folders, including Windows and WSL. Extra sources are read-only.",
-      "Optionally group sessions started in your home directory under a name of your choice."
+      "Set a project coordinator in Team and board. Give one goal to a team of Claude Code, Codex and Antigravity sessions and follow each handoff.",
+      "Answer questions in place, review corrections and see the reported checks and outstanding work in one conversation."
     ],
     "es": [
-      "Sigue las sesiones de GitHub Copilot CLI y lee sus conversaciones en City.",
-      "Combina carpetas de sesiones de Claude Code o Codex, incluso de Windows y WSL. Las fuentes adicionales son de solo lectura.",
-      "Si quieres, agrupa las sesiones iniciadas en tu carpeta personal con el nombre que elijas."
+      "Nombra un coordinador en el tablón. Da un objetivo a un equipo de Claude Code, Codex y Antigravity y sigue cada entrega.",
+      "Responde a las preguntas, revisa las correcciones y consulta las pruebas y los pendientes en una sola conversación."
     ]
   },
   "type": "module",

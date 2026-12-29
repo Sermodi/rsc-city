@@ -231,6 +231,26 @@ Después de un fallo o una parada, sigue con «Empezar ya».
 Los tablones se guardan en `~/.rsc-city/state.json`, no en tus proyectos. La cola solo avanza con la ciudad en marcha, y tras
 reiniciar, desde que abres la página. Caben 200 tarjetas por proyecto y se conservan las 40 últimas hechas.
 
+### Un encargo para todo el equipo
+
+En el tablón, pulsa **Nombrar coordinador** junto a un agente libre. En **Conversación del proyecto** elige de uno
+a cuatro compañeros y explica qué quieres conseguir. Por ejemplo, «Que alguien pueda apuntarse al evento desde el móvil
+y vea la confirmación sin salir del formulario». Si necesitas otra sesión, créala primero desde el tablón.
+
+El coordinador reparte objetivos, contexto y criterios de aceptación. Trabajan por turnos. Antes de cada relevo puede
+aclarar una discrepancia. Despliega un paso para consultar su informe. El coordinador revisa el conjunto y puede pedir
+hasta dos rondas de correcciones. Si te pregunta algo, responde en la misma conversación para seguir desde ese punto.
+La revisión final recoge el resultado, las pruebas que dice haber hecho el coordinador y lo que queda pendiente.
+City comprueba que estén los informes y las observaciones. La validez de las pruebas depende del coordinador.
+
+- Usa sesiones disponibles de Claude Code, Codex o Antigravity del mismo proyecto. Cierra otras ventanas que las estén usando.
+  El equipo comparte el encargo y los informes con los proveedores elegidos. Cada turno puede consumir cuota y modificar archivos.
+  Se respetan las preferencias guardadas de planificación, solo lectura y `dontAsk`. City no activa modos de omisión de permisos.
+- Solo puede haber un encargo activo por proyecto. Cerrar el panel deja trabajar al equipo. **Detener el equipo** interrumpe
+  la ejecución y conserva los cambios hechos. Cada envío tiene un límite de 15 minutos.
+- City guarda los últimos diez envíos y sus informes en `~/.rsc-city/state.json`. Tras un reinicio, un encargo interrumpido
+  queda en el historial y no se vuelve a ejecutar por sí solo.
+
 ### El cerebro: la wiki del proyecto en holograma
 
 <table>
@@ -509,7 +529,7 @@ el chat.
 
 | Sitio | Qué hay |
 | :--- | :--- |
-| `~/.rsc-city/state.json` | Etiquetas, nombres de proyectos, tablones, agentes escondidos y datos de las últimas 300 sesiones con las que hablaste desde la ciudad |
+| `~/.rsc-city/state.json` | Etiquetas, nombres de proyectos, tablones, conversaciones de proyecto, agentes escondidos y datos de las últimas 300 sesiones con las que hablaste desde la ciudad |
 | `~/.rsc-city/trash/` | Las sesiones de los agentes borrados. Las que borraste con una versión anterior siguen en `~/.rsc-city/papelera/` |
 | `~/.rsc-city/windows/` | El último mensaje para cada ventana de Claude Code y qué fue de él. Lo que nadie toca en 3 días se borra |
 | `~/.rsc-city/attachments/` | Una copia de los archivos que adjuntas en el chat, solo para tu usuario. Cada una se borra a los 30 días, la siguiente vez que arranca la ciudad |
@@ -632,6 +652,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `live.mjs` | Qué sesiones están abiertas y cuáles esperan tu permiso |
 | `env.mjs` | Un entorno limpio para lo que lanza |
 | `tasks.mjs` | Tablones, encargos y colas |
+| `coordination.mjs`, `coordination-protocol.mjs`, `team-turn.mjs` | Encargos del equipo, turnos y revisión |
 | `code.mjs` | Cuenta las líneas de código |
 | `brain.mjs` | Lee la wiki y monta el grafo |
 | `office.mjs` | Si la ciudad arranca sin el juego |
@@ -648,6 +669,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `i18n.js`, `i18n/es.js` | El idioma y el catálogo español |
 | `markdown.js` | Pinta el texto de agentes y notas sin que pueda ejecutar nada |
 | `board.js`, `tasks.js`, `tags.js` | Tablón, etiquetas y nombres de proyectos |
+| `coordination.js`, `coordination.css` | Conversación del proyecto |
 | `basement.js` | La sala del cerebro |
 | `themes/` | Los seis estilos y el Páramo |
 | `sky.js` | El cielo de cada estilo, fijo al mundo |
@@ -696,6 +718,7 @@ Es interna y puede cambiar. Las rutas con clave piden la cabecera `x-rsc-token`.
 | `POST /api/agent/restore` | Sí | Lo recupera |
 | `GET /api/trash` | Sí | Agentes escondidos o borrados |
 | `POST /api/task` | Sí | Tarjetas: `add`, `edit`, `move`, `delete`, `start` |
+| `GET /api/coordination?project=`, `POST /api/coordination` | Sí | Historial y acciones (`select`, `start`, `reply`, `cancel`) |
 | `POST /api/project/name` | Sí | Pone el nombre de un proyecto en la ciudad |
 | `POST /api/open` | Sí | Abre la carpeta en VS Code, la terminal o el Finder |
 | `GET /api/mem` | Sí | Memoria del servidor y del ordenador |

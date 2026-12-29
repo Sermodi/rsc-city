@@ -246,6 +246,7 @@ body.underground .newest:not(:empty) { display: block; }
 .mback { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(3, 5, 14, .55); backdrop-filter: blur(6px); opacity: 0; transition: opacity .22s; }
 .mback.in { opacity: 1; }
 .modal { position: relative; width: min(1180px, calc(100vw - 48px)); height: min(820px, calc(100vh - 48px)); display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(16, 22, 44, .96), rgba(8, 11, 24, .97)); border: 1px solid rgba(56, 225, 255, .22); border-radius: 20px; box-shadow: 0 0 0 1px rgba(56, 225, 255, .06) inset, 0 40px 120px -20px rgba(0, 0, 0, .9), 0 0 60px -20px rgba(56, 225, 255, .35); transform: translateY(14px) scale(.985); transition: transform .28s cubic-bezier(.2, .8, .2, 1); overflow: hidden; }
+.modal.agent.full { width: 98vw; height: 98vh; }
 .mback.in .modal { transform: none; }
 .modal::before { content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: .7; }
 .modal .hint { color: var(--muted); font-size: 13px; padding: 24px; }
@@ -728,6 +729,8 @@ body.playing #ui > .styles { opacity: 1; pointer-events: auto; top: 70px; right:
   .agent .msub { margin-top: 2px; }
   .agent .mactions { gap: 6px; }
   .agent .mactions .chat-details, .agent .mactions .x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+  .agent .mactions .size { display: none; } /* it already takes the whole screen, less the keyboard */
+  .modal.agent.full { width: 100%; height: 100%; }
   .agent .mbody { display: flex; flex-direction: column; }
   .agent .chat { flex: 1; border: 0; }
   .agent .msgs { padding: 12px; overscroll-behavior: contain; }

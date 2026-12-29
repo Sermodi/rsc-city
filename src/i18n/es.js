@@ -238,6 +238,8 @@ export default {
     'Send it home: it comes back when you write to it or call it': 'Mandarlo a casa: vuelve cuando le escribas o le llames',
     'Start a new session in the same folder': 'Empezar una sesión nueva en la misma carpeta',
     'Clear context': 'Limpiar contexto',
+    'Make the window bigger': 'Agrandar la ventana',
+    'Back to its size': 'Volver a su tamaño',
     'Move the session to the trash': 'Mover la sesión a la papelera',
     'Delete': 'Borrar',
     'Delete {name}?': '¿Borrar a {name}?',

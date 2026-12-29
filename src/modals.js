@@ -52,7 +52,7 @@ export function openShell(cls, html, onClose) {
   document.body.appendChild(back);
   requestAnimationFrame(() => back.classList.add('in'));
   back.addEventListener('pointerdown', (e) => { if (e.target === back) closeModal(); });
-  back.querySelector('.x')?.addEventListener('click', () => closeModal());
+  back.querySelector('.x:not(.size)')?.addEventListener('click', () => closeModal());
   current = { el: back, onClose };
   return back.querySelector('.modal');
 }
@@ -140,6 +140,7 @@ export function openAgentModal(agent, project, { demo, onSummon, onSendHome, onD
         ${agent && ['idle', 'done'].includes(agent.status) && onSendHome ? `<button class="btn sendhome" title="${say('Send it home: it comes back when you write to it or call it')}">${icon('home', { size: 14 })} ${say('Go home')}</button>` : ''}
         ${agent ? `<button class="btn clear" title="${say('Start a new session in the same folder')}">${icon('clear', { size: 14 })} ${say('Clear context')}</button>` : ''}
         ${agent ? `<button class="btn danger del" title="${provider === 'antigravity' ? say('Take it out of the city. In Antigravity the conversation stays') : say('Move the session to the trash')}">${icon('trash', { size: 14 })} ${say('Delete')}</button>` : ''}
+        <button class="x size"></button>
         <button class="x" title="${say('Close (Esc)')}">${icon('x', { size: 16 })}</button>
       </div>
     </header>
@@ -231,6 +232,22 @@ export function openAgentModal(agent, project, { demo, onSummon, onSendHome, onD
   const where = (of) => `provider=${provider}&id=${encodeURIComponent(of || sessionId)}`;
   const askStep = async ({ id = '', at }, of) => (await api(`/api/agent/step?${where(of)}&step=${encodeURIComponent(id)}${Number.isFinite(at) ? `&at=${at}` : ''}`)).json();
   const log = chatLog(msgs, { root: agent?.cwd || project.path, draw: bubble, step: demo ? demoStep : askStep, older: async (from, of) => (await api(`/api/agent/older?${where(of)}&before=${from}`)).json() });
+
+  // the window takes almost the whole page, or goes back to its size; the next chat opens the same way
+  function resize(full) {
+    const down = log.isDown(), b = $('.size'), what = full ? say('Back to its size') : say('Make the window bigger');
+    m.classList.toggle('full', full);
+    b.innerHTML = icon(full ? 'shrink' : 'grow', { size: 16 });
+    b.title = what;
+    b.setAttribute('aria-label', what);
+    if (down) log.toEnd();
+  }
+  resize(localStorage.getItem('rsc-chat-full') === '1');
+  $('.size').addEventListener('click', () => {
+    const full = !m.classList.contains('full');
+    localStorage.setItem('rsc-chat-full', full ? '1' : '0');
+    resize(full);
+  });
 
   function renderCaps() {
     if (!info) return;

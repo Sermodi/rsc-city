@@ -162,6 +162,7 @@ Haz clic en su nombre, en la persona o en «Hablar». Escribes y el mensaje sigu
 - **Dictar y escuchar.** El micrófono escribe lo que dices, en el idioma de la pantalla, y necesita Chrome o Edge. «Voz» lee en alto las respuestas.
 - **Skills y MCPs.** A la derecha ves los que tiene. Tras el primer mensaje, también si cada MCP está conectado.
 - **Limpiar contexto** abre una sesión nueva en la misma carpeta y esconde la anterior.
+- **Agrándala.** El botón que hay junto a la cruz hace que la ventana ocupe casi toda la página. La ciudad lo recuerda para el siguiente chat.
 - **Cerrar la ventana no lo para.** Lo paran el botón de parar y cerrar la ciudad entera con `Ctrl+C`.
 - **«Nuevo agente»**, en el panel de cada zona, abre una sesión de Claude Code, de Codex o de Antigravity desde cero.
 

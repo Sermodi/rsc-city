@@ -163,6 +163,7 @@ Click the name, the person or "Talk". Your message carries on the same conversat
   reads the answers aloud.
 - **Skills and MCPs.** On the right you see the ones it has. After the first message, also whether each MCP is connected.
 - **Clear context** opens a new session in the same folder and hides the previous one.
+- **Make it bigger.** The button next to the cross makes the window take almost the whole page. The city remembers it for the next chat.
 - **Closing the window does not stop it.** The stop button does, and so does closing the whole city with `Ctrl+C`.
 - **"New agent"**, in each zone's panel, opens a Claude Code, Codex or Antigravity session from scratch.
 

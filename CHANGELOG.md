@@ -5,6 +5,11 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.21.0 (2026-12-29)
+
+- A button next to the cross makes the chat window almost as big as the page, and the city remembers it for the next chat. On a phone, where the chat already
+  takes the whole screen, it is not there. Thanks to @Sermodi.
+
 ## v0.20.0 (2026-12-29)
 
 You can answer your agents from the phone. Thanks to @lbosch-del.

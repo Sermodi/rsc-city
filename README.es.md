@@ -54,11 +54,12 @@ Y tú no lo sabes, porque estás mirando el tercero.
 | No sabes qué hay escrito en la wiki del proyecto | Bajas al cerebro y la recorres en un grafo |
 
 No instala nada en tus agentes ni cambia su configuración. Lee los registros que Claude Code, Codex y Antigravity ya escriben en tu disco.
+También puedes seguir las sesiones de GitHub Copilot CLI en modo de solo lectura.
 
 ## Arrancar
 
 Necesitas [Node.js](https://nodejs.org) 18 o posterior y un navegador con WebGL. Para que haya alguien en la sede, haber usado
-Claude Code, Codex o Antigravity en los últimos tres días.
+Claude Code, Codex, Antigravity o GitHub Copilot CLI en los últimos tres días.
 
 **Pégale esto a tu agente:**
 
@@ -403,10 +404,22 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_PORT` | `4317` | El puerto |
 | `RSC_CITY_CLAUDE_DIR` | `~/.claude/projects` | Dónde están las sesiones de Claude Code |
 | `RSC_CITY_CODEX_DIR` | `~/.codex/sessions` | Dónde están las de Codex |
+| `RSC_CITY_COPILOT_DIR` | `~/.copilot/session-state` | Sesiones de Copilot CLI. Respeta `COPILOT_HOME` si no indicas otra ruta |
+| `RSC_CITY_HOME_PROJECT` | Desactivado | Nombre del grupo de sesiones iniciadas en tu carpeta personal |
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Dónde están las de Antigravity: la aplicación, el IDE y `agy` |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Dónde guarda la ciudad lo suyo |
 | `RSC_CITY_INTERVAL_MS` | `2000` | Cada cuántos milisegundos lee los registros |
 | `RSC_CITY_REGISTRY` | `https://registry.npmjs.org` | Dónde busca versiones nuevas, si usas una copia de npm |
+
+**Varias carpetas y WSL.** Para ver las sesiones de Codex de Linux y de Windows en la misma ciudad, sustituye `Alex` por tu usuario de Windows. Usa `:` en Linux, WSL y macOS, y `;` en Windows. Funciona también con `RSC_CITY_CLAUDE_DIR`.
+
+```sh
+RSC_CITY_CODEX_DIR="$HOME/.codex/sessions:/mnt/c/Users/Alex/.codex/sessions" RSC_CITY_HOME_PROJECT=Casa npx rsc-city
+```
+
+Pon primero la carpeta que usa tu programa local. Si se repite una sesión, gana la primera carpeta que la contiene. Las demás fuentes y Copilot CLI permiten consultar actividad e historial, sin enviar mensajes, asignar tareas ni borrar conversaciones. City lee los eventos locales de Copilot y usa los datos de su espacio de trabajo cuando falta la ruta.
+
+**Casa** mantiene juntas las sesiones iniciadas en tu carpeta personal aunque luego cambien de directorio. Es de solo lectura y City no recorre esa carpeta para contar código. Si omites la variable se mantiene el filtro habitual. La raíz del sistema siempre queda fuera.
 
 **En la dirección**, y se pueden combinar: `http://localhost:4317/?demo&style=mars&hour=22`
 

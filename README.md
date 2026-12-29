@@ -54,11 +54,12 @@ And you don't know, because you are looking at the third one.
 | You don't know what the project wiki says | You go down to the brain and walk through it as a graph |
 
 It installs nothing in your agents and changes none of their settings. It reads the logs Claude Code, Codex and Antigravity already write to your disk.
+You can also follow GitHub Copilot CLI sessions in read-only mode.
 
 ## Get started
 
 You need [Node.js](https://nodejs.org) 18 or later and a browser with WebGL. For somebody to be in the HQ, you have to have used
-Claude Code, Codex or Antigravity in the last three days.
+Claude Code, Codex, Antigravity or GitHub Copilot CLI in the last three days.
 
 **Paste this to your agent:**
 
@@ -404,10 +405,22 @@ Press `G` and you appear at the door. Walk in, go round the zones and, next to a
 | `RSC_CITY_PORT` | `4317` | The port |
 | `RSC_CITY_CLAUDE_DIR` | `~/.claude/projects` | Where the Claude Code sessions are |
 | `RSC_CITY_CODEX_DIR` | `~/.codex/sessions` | Where the Codex ones are |
+| `RSC_CITY_COPILOT_DIR` | `~/.copilot/session-state` | Copilot CLI sessions. Uses `COPILOT_HOME` if set unless you specify a path here |
+| `RSC_CITY_HOME_PROJECT` | Disabled | Name for the group of sessions started in your home directory |
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Where the Antigravity ones are: the app, the IDE and `agy` |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Where the city keeps its own things |
 | `RSC_CITY_INTERVAL_MS` | `2000` | How often it reads the logs, in milliseconds |
 | `RSC_CITY_REGISTRY` | `https://registry.npmjs.org` | Where it looks for new versions, if you use a mirror of npm |
+
+**Multiple folders and WSL.** To see Linux and Windows Codex sessions in one city, replace `Alex` with your Windows username. Separate folders with `:` on Linux, WSL and macOS, or `;` on Windows. This also works with `RSC_CITY_CLAUDE_DIR`.
+
+```sh
+RSC_CITY_CODEX_DIR="$HOME/.codex/sessions:/mnt/c/Users/Alex/.codex/sessions" RSC_CITY_HOME_PROJECT=Home npx rsc-city
+```
+
+Put the folder your local CLI uses first. If a session appears twice, the first folder containing it wins. Additional sources and Copilot CLI show activity and history. You cannot send messages, assign work or delete their conversations. City reads local Copilot events and falls back to workspace metadata for missing paths.
+
+**Home** keeps sessions started in your home directory together even after they change folders. The group is read-only and City skips the code scan there. Leave the variable unset to keep the usual filter. Filesystem roots are always excluded.
 
 **In the address**, and you can combine them: `http://localhost:4317/?demo&style=mars&hour=22`
 

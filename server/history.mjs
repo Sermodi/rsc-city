@@ -3,26 +3,31 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import os from 'node:os';
+import { claudeDirs, codexDirs, selectedLog } from './sources.mjs';
+import { copilotFile, readCopilot, copilotDetail } from './copilot.mjs';
 import { describeTool, describeCodexCall, describeAgy } from './collect.mjs';
 import { logOf, kindOf, callsOf, requestOf, changesOf, askedOf, failedStep, answerOf } from './antigravity.mjs';
 import { apart } from './attach.mjs';
-
-const CLAUDE_DIR = process.env.RSC_CITY_CLAUDE_DIR || path.join(os.homedir(), '.claude', 'projects');
-const CODEX_DIR = process.env.RSC_CITY_CODEX_DIR || path.join(os.homedir(), '.codex', 'sessions');
 
 // ---------- find the session ----------
 const fileCache = new Map();
 export const forgetFile = (provider, id) => fileCache.delete(provider + ':' + id);
 export async function sessionFile(provider, id) {
   if (provider === 'antigravity') return logOf(id, true);
+  if (provider === 'copilot') return copilotFile(id);
+  if (typeof id !== 'string' || !id || /[\/]/.test(id)) return null;
+  const selected = selectedLog(provider, id)?.file;
+  if (selected) return fs.existsSync(selected) ? selected : null;
   const key = provider + ':' + id;
   if (fileCache.has(key) && fs.existsSync(fileCache.get(key))) return fileCache.get(key);
   let found = null;
   if (provider === 'claude') {
-    for (const d of await fsp.readdir(CLAUDE_DIR).catch(() => [])) {
-      const f = path.join(CLAUDE_DIR, d, id + '.jsonl');
-      if (fs.existsSync(f)) { found = f; break; }
+    for (const source of claudeDirs) {
+      for (const d of await fsp.readdir(source).catch(() => [])) {
+        const f = path.join(source, d, id + '.jsonl');
+        if (fs.existsSync(f)) { found = f; break; }
+      }
+      if (found) break;
     }
   } else {
     const walk = async (dir, depth) => {
@@ -33,7 +38,7 @@ export async function sessionFile(provider, id) {
         else if (e.name.includes(id) && e.name.endsWith('.jsonl')) { found = full; return; }
       }
     };
-    await walk(CODEX_DIR, 0);
+    for (const source of codexDirs) await walk(source, 0);
   }
   if (found) fileCache.set(key, found);
   return found;
@@ -118,7 +123,7 @@ function readAgy(e, meta) {
   if (kind !== 'model') return [];
   return [...(e.thinking ? thought(`${n}.t`, e.thinking, ts) : []), ...said('assistant', e.content, ts), ...callsOf(e).map((c, k) => ({ ...step(`${n}.${k}`, describeAgy(c), ts), next: n, ...changed(changesOf(c)) }))];
 }
-const READ = { claude: readClaude, codex: readCodex, antigravity: readAgy };
+const READ = { copilot: readCopilot, claude: readClaude, codex: readCodex, antigravity: readAgy };
 const textOfSummary = (p) => list(p.summary).map((s) => s.text || '').join('\n\n');
 
 function readLine(provider, line, at) {
@@ -316,6 +321,7 @@ function codexAnswer(output) {
 
 // a step or a picture, from the line where it starts. Without that point (it has just arrived), it is looked for near the end
 export async function detail(provider, id, { step: want = '', at } = {}) {
+  if (provider === 'copilot' && !want) return { pics: [] };
   const file = await sessionFile(provider, id), fh = file && await fsp.open(file, 'r').catch(() => null);
   if (!fh) return null;
   try {
@@ -387,4 +393,4 @@ function agyDetail(e, want, out) {
   if (/^(RUNNING|PENDING|QUEUED|WAITING|GENERATING)$/.test(e.status)) return { ...out, mine: n2 ?? -1, output: answer.trim() ? [clip(answer)] : [] };
   return { ...out, output: answer.trim() ? (error || !out.files.length ? [clip(answer)] : []) : out.files.length ? [] : out.output, error, done: true };
 }
-const DETAIL = { claude: claudeDetail, codex: codexDetail, antigravity: agyDetail };
+const DETAIL = { copilot: copilotDetail, claude: claudeDetail, codex: codexDetail, antigravity: agyDetail };

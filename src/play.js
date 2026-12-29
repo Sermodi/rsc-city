@@ -352,6 +352,7 @@ export function createPlay({ scene, renderPass, labels, backdrop, orthoCamera, g
     if (riding() || dead || lashCd > 0 || realm) return;
     let hit = null, bd = Infinity;
     for (const a of agents.targets) {
+      if (a.readOnly) continue;
       const p = a.person.root.getWorldPosition(new THREE.Vector3()), d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
       if (d > 3.6) continue;
       const k = aimOk ? Math.hypot(p.x - aimAt.x, p.z - aimAt.z) + d * 0.25 : d;

@@ -5,6 +5,12 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.17.0 (2026-12-29)
+
+- Follow GitHub Copilot CLI sessions and read their conversations in City.
+- Combine Claude Code or Codex session folders, including Windows and WSL. Extra sources are read-only.
+- Optionally group sessions started in your home directory under a name of your choice.
+
 ## v0.16.3 (2026-12-29)
 
 - When you call an agent back from home, you can see the walk from the front door to the desk.

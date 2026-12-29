@@ -2,10 +2,10 @@
 // the board. A card is assigned with its button or by dragging it onto a worker.
 import { icon } from './icons.js';
 import { STATUS_LABEL, timeAgo } from './kit.js';
-import { agentName } from './ui.js';
+import { agentName, readOnlyBadge } from './ui.js';
 import { tagChip } from './tags.js';
 import { openShell, api } from './modals.js';
-import { logo, PROVIDERS } from './providers.js';
+import { logo, providerOf, readOnlyAgent, writableProviders } from './providers.js';
 import { askInstall } from './install.js';
 import { COLUMNS, boardOf, queueOf } from './tasks.js';
 import { say, tn, ts } from './i18n.js';
@@ -22,18 +22,19 @@ export function refreshBoard(projects) {
   if (p) live.render(p);
 }
 
-export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTag, toast }) {
-  const m = openShell('board', `
+export function openBoardModal(project, options) {
+  const { demo, where, onAgent, onNewAgent, onTag, toast } = options;
+  const m = openShell(project.readOnly ? 'board observed' : 'board', `
     <header class="mhead">
-      <div class="mtitle"><div class="mname"><b>${esc(project.name)}</b><span class="count"></span></div>
-      <div class="msub">${say('What each agent does shows up by itself. Write tasks and hand them out: drag one onto somebody or press “Assign”. If they are busy, it waits in their queue.')}</div></div>
+      <div class="mtitle"><div class="mname"><b>${esc(project.name)}</b><span class="count"></span>${project.readOnly ? readOnlyBadge() : ''}</div>
+      <div class="msub">${project.readOnly ? say('Open a session to view its history and tool activity.') : say('What each agent does shows up by itself. Write tasks and hand them out: drag one onto somebody or press “Assign”. If they are busy, it waits in their queue.')}</div></div>
       <div class="mactions"><button class="x" title="${say('Close (Esc)')}">${icon('x', { size: 16 })}</button></div>
     </header>
     <div class="bbody">
-      <aside class="team"><h4>${say('Team')} <button class="mini" data-a="newagent">${icon('plus', { size: 12 })} ${say('Agent')}</button></h4><ul></ul></aside>
-      <section class="bcols">${COLUMNS.map((c) => `<div class="bcol" data-col="${c.id}" style="--k:${c.color}"><h4>${c.label}<span></span></h4>
+      <aside class="team"><h4>${say('Team')} ${project.readOnly ? '' : `<button class="mini" data-a="newagent">${icon('plus', { size: 12 })} ${say('Agent')}</button>`}</h4><ul></ul></aside>
+      ${project.readOnly ? '' : `<section class="bcols">${COLUMNS.map((c) => `<div class="bcol" data-col="${c.id}" style="--k:${c.color}"><h4>${c.label}<span></span></h4>
         ${c.id === 'todo' ? `<form class="badd"><textarea rows="2" maxlength="2000" placeholder="${say('New task…')}" aria-label="${say('New task')}"></textarea><div><input maxlength="28" placeholder="${say('Tag')}" aria-label="${say('Tag')}"><button class="mini ok">${icon('plus', { size: 12 })} ${say('Add')}</button></div></form>` : ''}
-        <div class="cards"></div></div>`).join('')}</section>
+        <div class="cards"></div></div>`).join('')}</section>`}
     </div>`, () => { live = null; closePicker(); });
   const $ = (s) => m.querySelector(s);
   let p = project, drag = null, picker = null, last = '', editing = false;
@@ -41,6 +42,7 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   // agy is missing: how to install it and, when it is there, the same again
   const lookAgy = async () => (await (await api(`/api/project/caps?project=${encodeURIComponent(p.path)}&provider=antigravity`)).json()).missing;
   async function act(action, data = {}, again) {
+    if (p.readOnly) return false;
     try {
       if (demo) dispatchEvent(new CustomEvent('rsc-demo-task', { detail: { project: p.id, action, ...data } }));
       else return await api('/api/task', { project: p.path, action, ...data });
@@ -49,26 +51,37 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   }
   async function give(id, agent, provider = 'claude') {
     closePicker();
+    if (readOnlyAgent(agent || { provider }, p)) return;
     const r = await act('start', { id, agentId: agent?.id, provider: agent?.provider || provider, mode: 'auto', ...prefs(agent?.provider || provider) }, () => give(id, agent, provider));
     if (r) toast(!agent ? say('A new agent is coming for this task') : (r.state || (free(agent) ? 'doing' : 'queued')) === 'queued' ? say("In {name}'s queue: it starts when {name} finishes", { name: agentName(agent.id) }) : say('{name} is on it', { name: agentName(agent.id) }), 'done');
+  }
+
+  function giveTo(id, agentId) {
+    const agent = p.agents.find((a) => a.id === agentId);
+    if (agent) give(id, agent);
   }
 
   const waiting = (a) => { const q = queueOf(p, a.id); return q.length ? `<p class="wait" title="${esc(q.map((t, i) => `${i + 1}. ${t.text}`).join('\n'))}">${icon('queue', { size: 12 })} <b>${say('{n} in the queue', { n: q.length })}</b> ${esc(q[0].text)}</p>` : ''; };
 
   function render(next) {
+    const modeChanged = !!next.readOnly !== !!p.readOnly;
     p = next;
+    if (modeChanged) { openBoardModal(next, options); return; }
     if (drag || editing) return; // nothing moves under the mouse or while you type
     const cols = boardOf(p);
     const team = [...p.agents].sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.lastActivity - a.lastActivity);
-    const teamHtml = team.map((a) => `<li data-agent="${esc(a.id)}" class="${a.status}${free(a) ? ' free' : ''}" tabindex="0" title="${say('Open its chat')}">
-        <img src="${logo(a.provider)}" alt=""><div>
-        <p><b>${esc(agentName(a.id))}</b><button class="tagedit" data-a="tag">${a.tag ? tagChip(a.tag) : `${icon('tag', { size: 11 })} ${say('Tag')}`}</button><span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></p>
-        <p class="now">${esc(free(a) ? where(a.id) || ts(a.activity) : ts(a.activity))}</p>
+    const teamHtml = team.map((a) => {
+      const readOnly = readOnlyAgent(a, p);
+      return `<li data-agent="${esc(a.id)}" class="${a.status}${readOnly ? ' observed' : free(a) ? ' free' : ''}" tabindex="0" title="${say('Open its chat')}">
+        <img src="${logo(a.provider)}" alt="${providerOf(a.provider).name}"><div>
+        <p><b>${esc(agentName(a.id))}</b>${readOnly ? readOnlyBadge() : `<button class="tagedit" data-a="tag">${a.tag ? tagChip(a.tag) : `${icon('tag', { size: 11 })} ${say('Tag')}`}</button>`}<span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></p>
+        <p class="now">${esc(!readOnly && free(a) ? where(a.id) || ts(a.activity) : ts(a.activity))}</p>
         <p class="what">${esc(a.title || a.prompt || '')}</p>
         ${a.subagents?.length ? `<p class="subs">${icon('screen', { size: 11 })} ${tn(a.subagents.length, '{n} subagent', '{n} subagents')}</p>` : ''}
         ${waiting(a)}
-        <small>${esc(timeAgo(Date.now() - a.lastActivity))}</small></div></li>`).join('') || `<li class="none">${say('Nobody yet. Assign a task or create an agent.')}</li>`;
-    const colHtml = COLUMNS.map((c) => cols[c.id].map((k) => `<article class="bcard ${k.auto ? 'auto' : ''}" data-id="${esc(k.id)}" ${k.agent ? `data-agent="${esc(k.agent.id)}"` : ''} ${k.auto || c.id === 'doing' || c.id === 'help' ? '' : 'draggable="true"'}>
+        <small>${readOnly ? providerOf(a.provider).name + ' · ' : ''}${esc(timeAgo(Date.now() - a.lastActivity))}</small></div></li>`;
+    }).join('') || `<li class="none">${p.readOnly ? say('No recent sessions.') : say('Nobody yet. Assign a task or create an agent.')}</li>`;
+    const colHtml = p.readOnly ? [] : COLUMNS.map((c) => cols[c.id].map((k) => `<article class="bcard ${k.auto ? 'auto' : ''}" data-id="${esc(k.id)}" ${k.agent ? `data-agent="${esc(k.agent.id)}"` : ''} ${k.auto || c.id === 'doing' || c.id === 'help' ? '' : 'draggable="true"'}>
         <p class="t">${esc(k.text)}</p>
         ${k.error ? `<p class="err">${icon('warn', { size: 11 })} ${esc(ts(k.error))}</p>` : ''}
         ${k.queue ? `<p class="q">${icon('queue', { size: 12 })} ${say('Queued · #{n}', { n: k.queue })}</p>` : ''}
@@ -83,7 +96,7 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
     if (key === last) return;
     last = key;
     $('.team ul').innerHTML = teamHtml;
-    COLUMNS.forEach((c, i) => { const el = $(`[data-col="${c.id}"]`); el.querySelector('.cards').innerHTML = colHtml[i]; el.querySelector('h4 span').textContent = cols[c.id].length; });
+    if (!p.readOnly) COLUMNS.forEach((c, i) => { const el = $(`[data-col="${c.id}"]`); el.querySelector('.cards').innerHTML = colHtml[i]; el.querySelector('h4 span').textContent = cols[c.id].length; });
     $('.count').textContent = tn(p.agents.length, '{n} agent', '{n} agents');
   }
 
@@ -92,11 +105,11 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   function closePicker() { picker?.remove(); picker = null; }
   function pick(id, anchor) {
     closePicker();
-    const ok = [...p.agents].sort((a, b) => free(b) - free(a) || queueOf(p, a.id).length - queueOf(p, b.id).length), r = anchor.getBoundingClientRect();
+    const ok = p.agents.filter((a) => !readOnlyAgent(a, p)).sort((a, b) => free(b) - free(a) || queueOf(p, a.id).length - queueOf(p, b.id).length), r = anchor.getBoundingClientRect();
     picker = document.createElement('div');
     picker.className = 'tagpop bpick';
     picker.innerHTML = `<h5>${say('Who gets it?')}</h5>
-      ${Object.entries(PROVIDERS).map(([k, x]) => `<button data-new="${k}"><img src="${x.logo}" alt=""><b>${say('New agent')}</b><small>${x.name}</small></button>`).join('')}
+      ${writableProviders.map(([k, x]) => `<button data-new="${k}"><img src="${x.logo}" alt=""><b>${say('New agent')}</b><small>${x.name}</small></button>`).join('')}
       ${ok.map((a) => `<button data-who="${esc(a.id)}"><img src="${logo(a.provider)}" alt=""><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}<small>${esc(turn(a))}</small></button>`).join('')}
       <p>${say('Whoever is free starts as soon as you choose. Whoever is busy takes it when they finish, in the same conversation.')}</p>`;
     m.appendChild(picker);
@@ -104,14 +117,19 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
     const box = m.getBoundingClientRect(); // the window has a transform: fixed elements hang from it
     picker.style.top = Math.max(box.top + 12, Math.min(box.bottom - picker.offsetHeight - 12, r.bottom + 6)) + 'px';
     picker.style.left = parseFloat(picker.style.left) - box.left + 'px'; picker.style.top = parseFloat(picker.style.top) - box.top + 'px'; picker.style.position = 'absolute';
-    picker.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) give(id, b.dataset.who ? p.agents.find((a) => a.id === b.dataset.who) : null, b.dataset.new); });
+    picker.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.new) return give(id, null, b.dataset.new);
+      giveTo(id, b.dataset.who);
+    });
     picker.querySelector('button').focus();
   }
 
   // ---------- events ----------
-  const form = $('.badd'), text = form.querySelector('textarea'), tag = form.querySelector('input');
-  form.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
-  form.addEventListener('submit', async (e) => {
+  const form = $('.badd'), text = form?.querySelector('textarea'), tag = form?.querySelector('input');
+  form?.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = text.value.trim();
     if (v && await act('add', { text: v, tag: tag.value })) { text.value = ''; tag.value = ''; }
@@ -120,10 +138,11 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   m.addEventListener('click', (e) => {
     if (picker && !picker.contains(e.target)) closePicker();
     const a = e.target.closest('[data-a]')?.dataset.a, card = e.target.closest('.bcard'), who = e.target.closest('[data-agent]')?.dataset.agent;
+    if (p.readOnly) { if (who) onAgent(who); return; }
     if (a === 'newagent') return onNewAgent(p);
     if (a === 'tag') return onTag(who, e.target.closest('[data-a]'));
     if (a === 'give') return pick(card.dataset.id, e.target);
-    if (a === 'now') return give(card.dataset.id, p.agents.find((x) => x.id === who));
+    if (a === 'now') return giveTo(card.dataset.id, who);
     if (a === 'edit') return edit(card);
     if (a === 'done' || a === 'todo') return act('move', { id: card.dataset.id, state: a });
     if (a === 'del') return act('delete', { id: card.dataset.id });
@@ -138,8 +157,8 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
     box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); end(true); } if (e.key === 'Escape') end(false); });
     box.addEventListener('blur', () => end(true));
   }
-  m.addEventListener('dragstart', (e) => { const c = e.target.closest?.('.bcard'); if (!c) return; drag = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); m.classList.add('dragging'); });
-  const spot = (e) => e.target.closest?.('.team li[data-agent], [data-col="todo"], [data-col="doing"], [data-col="done"]');
+  m.addEventListener('dragstart', (e) => { const c = e.target.closest?.('.bcard'); if (!c?.draggable || p.readOnly) return; drag = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); m.classList.add('dragging'); });
+  const spot = (e) => e.target.closest?.('.team li[data-agent]:not(.observed), [data-col="todo"], [data-col="doing"], [data-col="done"]');
   m.addEventListener('dragover', (e) => { const s = drag && spot(e); m.querySelectorAll('.over').forEach((x) => x !== s && x.classList.remove('over')); if (s) { e.preventDefault(); s.classList.add('over'); } });
   const dropped = () => { drag = null; m.classList.remove('dragging'); m.querySelectorAll('.over').forEach((x) => x.classList.remove('over')); };
   m.addEventListener('dragend', () => { dropped(); render(p); });
@@ -147,7 +166,7 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
     const s = drag && spot(e), id = drag;
     if (!s) return;
     e.preventDefault(); dropped(); // do not wait for dragend: if the card is repainted first, it never arrives
-    if (s.dataset.agent) give(id, p.agents.find((a) => a.id === s.dataset.agent));
+    if (s.dataset.agent) giveTo(id, s.dataset.agent);
     else if (s.dataset.col === 'doing') pick(id, s.querySelector('h4'));
     else if ((p.tasks.find((t) => t.id === id)?.state || '').replace('queued', 'todo') !== s.dataset.col) act('move', { id, state: s.dataset.col });
   });

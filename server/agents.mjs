@@ -7,6 +7,7 @@ import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { cleanEnv, LAUNCHED } from './env.mjs';
 import { describeTool, describeAgy } from './collect.mjs';
+import { selectedLog, claudeDirs, codexDirs } from './sources.mjs';
 import { sessionFile, forgetFile } from './history.mjs';
 import { ANTIGRAVITY_DIR, findAgy, signIn } from './antigravity.mjs';
 import { isPicture, foldersOf } from './attach.mjs';
@@ -314,8 +315,12 @@ function translate(provider, e) {
 // ---------- delete (to the trash, recoverable) ----------
 export async function remove(provider, id) {
   const file = provider === 'antigravity' ? null : await sessionFile(provider, id); // that log belongs to an app that is open: the agent leaves the city and nothing else
+  const selected = selectedLog(provider, id);
+  if (provider === 'copilot' || selected?.readOnly) throw new Error('Read-only session');
   let moved = null;
   if (file) {
+    const primary = provider === 'claude' ? claudeDirs[0] : codexDirs[0];
+    if (!file.startsWith(primary + path.sep) || (selected && selected.file !== file)) throw new Error('Read-only session');
     const dest = path.join(TRASH_DIR, provider, path.basename(file));
     await fsp.mkdir(path.dirname(dest), { recursive: true });
     await fsp.rename(file, dest).catch(async () => { await fsp.copyFile(file, dest); await fsp.unlink(file); });

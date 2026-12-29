@@ -1,13 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "A button next to the cross makes the chat almost as big as the page. The city remembers it for the next chat."
+      "When you delete a git worktree that was next to its project, its sessions stay in the zone of that project."
     ],
     "es": [
-      "Un botón junto a la cruz agranda el chat hasta ocupar casi toda la página. La ciudad lo recuerda para el siguiente chat."
+      "Cuando borras un worktree de git que estaba junto a su proyecto, sus sesiones se quedan en la zona de ese proyecto."
     ]
   },
   "type": "module",

@@ -104,7 +104,9 @@ By hand: close the city and run `npx rsc-city@latest`. What each version brings 
 
 The folder an agent works in decides its zone. If the folder is inside a git repo, the whole repo counts. Its
 worktrees too, wherever they are: they go to the zone of the repo they come from. (Not those of a bare
-repo, which has no main folder: each one is a project unless it is inside its `.worktrees/`.)
+repo, which has no main folder: each one is a project unless it is inside its `.worktrees/`.) If you delete a
+worktree that was next to its repo, its sessions stay in that zone. The city knows it by the address of the repo, if the
+session kept it, or by the name (`shop-fix` was of `shop`).
 
 - **More code, more room.** A zone grows with the square root of its lines, so a huge project does not eat the building. Big
   ones also get server racks at the back.

@@ -36,6 +36,33 @@ export function copyOf(where) {
   return out;
 }
 
+// the same repository, written as https or as ssh
+const address = (url) => String(url || '').trim().replace(/^[a-z+]+:\/\//i, '').replace(/^[^@/]+@/, '').replace(':', '/').replace(/\/+$/, '').replace(/\.git$/, '').toLowerCase();
+const repos = new Map(); // folder → the repositories in it: { at, list: [{ dir, name, origin }] }
+function reposIn(parent) {
+  const known = repos.get(parent);
+  if (known && Date.now() - known.at < TTL) return known.list;
+  const list = [];
+  try {
+    for (const name of fs.readdirSync(parent)) {
+      const dir = path.join(parent, name);
+      try { list.push({ dir, name, origin: address(/^\[remote "origin"\][^[]*?^\s*url\s*=\s*(.+)$/m.exec(fs.readFileSync(path.join(dir, '.git', 'config'), 'utf8'))?.[1]) }); } catch { /* not a repository, or a copy of one */ }
+    }
+  } catch { /* cannot be read */ }
+  repos.set(parent, { at: Date.now(), list });
+  return list;
+}
+// A copy that was next to its project and was deleted has no `.git` left to ask: the repository next to it that it came from, or null.
+// url: the address of the repository, if the session wrote it down. Without it, the name says it: `shop.fix` and `shop-fix` were of `shop`
+export function repoOfGone(dir, url) {
+  if (fs.existsSync(dir)) return null;
+  for (let up; !fs.existsSync(up = path.dirname(dir)); dir = up) if (up === dir) return null; // not even the top is there: a drive that was unplugged, on Windows
+  const name = path.basename(dir), from = address(url);
+  const near = reposIn(path.dirname(dir)).filter((r) => !from || r.origin === from);
+  const named = near.filter((r) => name.startsWith(r.name) && /^[._-]/.test(name.slice(r.name.length))).sort((a, b) => b.name.length - a.name.length);
+  return (named[0] || (from && near.length === 1 && near[0]))?.dir || null;
+}
+
 const CALLS = 40, WRITES = 3, FADE = 0.93; // how far back it looks · a file it writes says more than one it reads · and what it did last, more than before
 const CLEAR = 1.4; // to change copy, the new one has to win clearly: whoever takes a change from one to another does not walk back and forth
 const QUOTED = /(["'`])(\/(?:(?!\1)[^\\\n])+)\1/g, LOOSE = /(?<![\p{L}\p{N}_.:/~-])\/[\p{L}\p{N}_.@+-]+(?:\/[\p{L}\p{N}_.@+()[\]-]+)+/gu;

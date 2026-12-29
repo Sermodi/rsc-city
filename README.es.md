@@ -104,7 +104,9 @@ A mano: cierra la ciudad y ejecuta `npx rsc-city@latest`. Lo que trae cada una e
 
 La carpeta en la que trabaja el agente decide su zona. Si la carpeta está dentro de un repo de git, cuenta el repo entero.
 Sus worktrees también, estén donde estén: van a la zona del repo del que salen. (Los de un
-repo «bare», que no tiene carpeta principal, no: cada uno es un proyecto, salvo que esté dentro de su `.worktrees/`.)
+repo «bare», que no tiene carpeta principal, no: cada uno es un proyecto, salvo que esté dentro de su `.worktrees/`.) Si borras un
+worktree que estaba al lado de su repo, sus sesiones siguen en esa zona. La ciudad lo sabe por la dirección del repo, si la
+sesión la guardó, o por el nombre (`tienda-fix` era de `tienda`).
 
 - **Más código, más sitio.** La zona crece con la raíz cuadrada de las líneas, así que un proyecto enorme no se come el
   edificio. Las grandes tienen además armarios de servidores al fondo.

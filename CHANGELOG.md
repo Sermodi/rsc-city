@@ -5,6 +5,11 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.21.1 (2026-12-29)
+
+- When you delete a git worktree that was next to its project, its sessions stay in the zone of that project instead of leaving an empty zone. The city knows it by
+  the address of the repository, if the session kept it, or by the name: `shop-fix` was of `shop`. Thanks to @Sermodi.
+
 ## v0.21.0 (2026-12-29)
 
 - A button next to the cross makes the chat window almost as big as the page, and the city remembers it for the next chat. On a phone, where the chat already

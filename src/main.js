@@ -331,7 +331,7 @@ function openAgent(id) {
     onTag: (aid, anchor, done) => editTag(aid, anchor, done),
     onDeleted: (aid, trash) => {
       deleted.add(aid);
-      ui.toast(`${say('{name} deleted', { name: agentName(aid) })}${trash ? ` ${say('· it is in ~/.rsc-city/trash')}` : ''}`, 'done');
+      ui.toast(f.agent.provider === 'hermes' ? say('Session hidden') : `${say('{name} deleted', { name: agentName(aid) })}${trash ? ` ${say('· it is in ~/.rsc-city/trash')}` : ''}`, 'done');
       refreshView();
     },
   });
@@ -378,7 +378,7 @@ function editTag(id, anchor, done) {
 // what a project is called: kept on the server too. The sign of its zone is drawn when the HQ is built
 function editName(id, anchor) {
   const p = lastState?.projects.find((x) => x.id === id);
-  if (!p) return;
+  if (!p || p.readOnly) return;
   const folder = p.folder || p.path.split(/[\\/]/).pop();
   const show = (name) => { namesNow.set(id, name); lastState = applyOverrides(lastRaw); reconcile({ ...lastState, filterChanged: true }, false); };
   openNameEditor(anchor, {
@@ -439,7 +439,7 @@ async function whipAgent(id, { from = null, asked = false } = {}) {
 async function killAgent(id) {
   const f = writableAgent(id);
   const rec = crew.people.get(String(id).split('/')[0]);
-  if (!f || !rec || killing.has(rec.id) || rec.person.dead) return;
+  if (!f || !rec || !kill || killing.has(rec.id) || rec.person.dead) return;
   const { agent } = f;
   killing.add(rec.id);
   kill.shoot(rec.person);

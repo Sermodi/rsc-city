@@ -12,7 +12,10 @@ test('observed sources keep their own identity and only local providers can star
     assert.equal(providers.readOnlyAgent({ provider, readOnly: true }), true);
     assert.equal(providers.readOnlyAgent({ provider }, { readOnly: true }), true);
   }
-  assert.equal(providers.readOnlyAgent({ provider: 'copilot' }), true);
+  for (const provider of ['copilot', 'hermes']) {
+    assert.equal(providers.watchOnly(provider), true);
+    assert.equal(providers.readOnlyAgent({ provider }), true);
+  }
 });
 
 test('an observed agent in play can be approached and cannot be removed', () => {

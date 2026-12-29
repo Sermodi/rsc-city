@@ -183,7 +183,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
       panel.classList.add('show');
       paint(panel, `
         <button class="back">${icon('back', { size: 14 })} ${say('See the whole HQ')} <kbd>Esc</kbd></button>
-        <h2>${esc(project.name)} ${project.readOnly ? readOnlyBadge() : ''} <button class="tagedit" data-act="name" data-id="${esc(project.id)}" title="${say('Change its name in the city')}" aria-label="${say('Change its name in the city')}">${icon('edit', { size: 14 })}</button></h2>
+        <h2>${esc(project.name)} ${project.readOnly ? readOnlyBadge() : `<button class="tagedit" data-act="name" data-id="${esc(project.id)}" title="${say('Change its name in the city')}" aria-label="${say('Change its name in the city')}">${icon('edit', { size: 14 })}</button>`}</h2>
         <p class="path">${esc(project.path)}</p>
         <div class="meta">
           ${project.readOnly && project.loc == null ? '' : `<span title="${project.loc == null ? '' : say('{a} in git · {b} not in git', { a: fmt(project.locTracked || 0), b: fmt(project.locIgnored || 0) })}"><b>${project.loc == null ? '…' : fmt(project.loc)}</b> ${say('lines')}${project.locIgnored ? ` <i class="ign">${say('({a} not in git)', { a: fmt(project.locIgnored) })}</i>` : ''}</span>`}

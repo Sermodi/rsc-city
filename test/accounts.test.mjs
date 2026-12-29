@@ -11,7 +11,7 @@ const project = fs.mkdtempSync(path.join(path.dirname(fileURLToPath(import.meta.
 fs.mkdirSync(path.join(project, '.git'));
 const config = path.join(tmp, 'config'), main = path.join(tmp, 'Claude'), work = path.join(tmp, 'Claude-Trabajo');
 Object.assign(process.env, {
-  RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home'),
+  RSC_CITY_CLAUDE_DIR: [path.join(tmp, 'claude'), path.join(tmp, 'remote')].join(path.delimiter), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home'),
   CLAUDE_CONFIG_DIR: config, RSC_CITY_DESKTOP_DIRS: [main, work].join(path.delimiter),
 });
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(project, { recursive: true, force: true }); });
@@ -209,4 +209,16 @@ test('the three places that write to an agent ask before they send', () => {
     assert.ok(at >= 0 && sends > at, `${file}: it is not there any more`);
     assert.ok(asks > at && asks < sends, `${file}: it sends without asking`);
   }
+});
+
+
+test('a secondary Claude log never inherits the local terminal account', async () => {
+  terminal('me');
+  index(work, 'boss', 'b', { cliSessionId: 'known' });
+  for (const id of ['external', 'known']) {
+    put(path.join(tmp, 'remote', 'p', id + '.jsonl'), { type: 'user', cwd: project, timestamp: new Date().toISOString(), message: { role: 'user', content: 'Hi' } });
+  }
+  const team = (await collect()).projects.flatMap((p) => p.agents);
+  assert.equal(team.find((a) => a.id === 'external').account, undefined);
+  assert.equal(team.find((a) => a.id === 'known').account.key, 'app:Trabajo');
 });

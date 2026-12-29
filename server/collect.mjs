@@ -330,7 +330,7 @@ async function scanClaude(now, fileCache) {
       sessions.push({
         id: sessionId, provider: 'claude', cwd, readOnly, title: s.title, prompt: clip(s.prompt, 120),
         branch: s.branch, copy: copyFor(sessionId, tail, cwd), model: s.model, rawStatus, activity, said: s.said, pending: s.pending || subagents.length > 0,
-        startedAt: cached.firstTs, lastActivity: Math.max(st.mtimeMs, subLast), ownActivity: st.mtimeMs, subagents, fromApp: cached.fromApp,
+        startedAt: cached.firstTs, lastActivity: Math.max(st.mtimeMs, subLast), ownActivity: st.mtimeMs, subagents, fromApp: cached.fromApp || observed,
       });
     }
   }

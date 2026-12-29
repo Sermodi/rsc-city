@@ -2,6 +2,7 @@
 // test/i18n.test.mjs checks that no text is missing here and that none is left over.
 export default {
   ui: {
+    'Session hidden': 'Sesión oculta',
     'Hide session': 'Ocultar sesión',
     'Read-only': 'Solo lectura',
     'No recent sessions.': 'No hay sesiones recientes.',

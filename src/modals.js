@@ -649,7 +649,6 @@ export function openAgentModal(agent, project, { demo, onSummon, onSendHome, onD
     input.focus();
   });
 
-
   load();
 }
 

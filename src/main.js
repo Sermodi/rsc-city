@@ -23,9 +23,10 @@ import { frameClock } from './render-clock.js';
 import { updateTweens, tweening, tween, ease, rng, hash } from './kit.js';
 import { ROAD, P as LOT_STEP } from './city.js';
 import { createUI, agentName } from './ui.js';
+import { accountShown, fromAnother, hidesNew, inAccount, mayWrite, seeAccounts, showAccount } from './accounts.js';
 import { startDemo, held as demoHeld } from './demo.js';
 import { createPlay } from './play.js';
-import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api } from './modals.js';
+import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api, wayOf } from './modals.js';
 import { gatherResources, disposeResources } from './gpu.js';
 import { createWhip } from './whip.js';
 import { createKill } from './kill.js';
@@ -184,6 +185,15 @@ function setProjectHidden(ids, hide) {
   lastState = applyOverrides(lastRaw);
   reconcile({ ...lastState, filterChanged: true }, false);
 }
+// one Claude account, or all of them (kept in the browser)
+function setAccount(key) {
+  if (key === accountShown()) return;
+  showAccount(key);
+  if (!lastRaw) return;
+  lastState = applyOverrides(lastRaw);
+  reconcile({ ...lastState, filterChanged: true }, false);
+}
+const onStarted = () => { if (hidesNew()) setAccount(''); };
 let openId = null;
 
 const ui = createUI({
@@ -192,6 +202,7 @@ const ui = createUI({
   onTag: (id, anchor) => editTag(id, anchor),
   onName: (id, anchor) => editName(id, anchor),
   onArea: (k) => focusArea(k),
+  onAccount: (key) => setAccount(key),
   onBoard: () => openBoard(openId),
   where: (id) => crew?.where(id) || '',
   onRotate: (d) => rotateCamera(d),
@@ -270,7 +281,8 @@ function applyOverrides(state) {
     hiddenCount: state.projects.filter((p) => hiddenProjects.has(p.id)).length,
     projects: state.projects.filter((p) => !hiddenProjects.has(p.id)).map((p) => ({
       ...named(p),
-      agents: p.agents.filter((a) => !deleted.has(a.id)).map((a) => {
+      tasks: p.tasks?.filter((t) => !t.agentId || inAccount(p.agents.find((a) => a.id === t.agentId) || {})),
+      agents: p.agents.filter((a) => !deleted.has(a.id) && inAccount(a)).map((a) => {
         if (tagsNow.has(a.id)) a = { ...a, tag: tagsNow.get(a.id) };
         if (talking.has(a.id)) return { ...a, status: 'working', activity: say('Talking to you'), idleMs: 0 };
         if ((whipped.get(a.id) || 0) > now && a.status !== 'working') return { ...a, status: 'working', activity: say('Back to work after the whip'), idleMs: 0 };
@@ -304,7 +316,7 @@ function openAgent(id) {
   if (!f) return;
   notices.clear(f.agent.id);
   openAgentModal(f.agent, f.project, {
-    demo: DEMO,
+    demo: DEMO, onStarted,
     toast: (t, k) => ui.toast(t, k),
     onSummon: (aid) => summon(aid, false),
     onSendHome: (aid) => sendHome(aid),
@@ -324,7 +336,7 @@ function openBoard(id) {
   if (!project) return;
   openBoardModal(project, {
     demo: DEMO, toast: (t, k) => ui.toast(t, k), where: (aid) => crew.where(aid),
-    onAgent: (aid) => openAgent(aid), onNewAgent: (p) => newAgent(p), onTag: (aid, anchor) => editTag(aid, anchor),
+    onAgent: (aid) => openAgent(aid), onNewAgent: (p) => newAgent(p), onTag: (aid, anchor) => editTag(aid, anchor), onStarted,
   });
 }
 // the boards in the zones: repainted only if something changed
@@ -382,7 +394,7 @@ const whip = OFFICE ? null : createWhip({ scene, camera, onToggle: (on) => { if 
 const kill = OFFICE ? null : createKill({ scene, camera, onToggle: (on) => { if (on) whip.setOn(false); ui.toast(on ? say('Gun mode: click an agent to delete it') : say('Gun put away'), on ? 'help' : 'done'); } });
 let whipShown = false;
 const WHIP_TEXT = () => localStorage.getItem('rsc-whip-text') || say('Go on with what you were doing until it is finished.');
-function whipAgent(id, { from = null } = {}) {
+async function whipAgent(id, { from = null, asked = false } = {}) {
   const f = findAgent(id);
   const rec = crew.people.get(String(id).split('/')[0]);
   if (!f || !rec) return;
@@ -399,6 +411,10 @@ function whipAgent(id, { from = null } = {}) {
     return;
   }
   if (agent.status === 'home') return;
+  if (!DEMO && !asked && fromAnother(agent)) { // when you have answered, it may be doing something else: it looks again
+    if (await mayWrite(agent, { way: () => wayOf(agent) })) whipAgent(id, { from, asked: true });
+    return;
+  }
   whip.lash(rec.person, {
     from,
     text: say('CRACK!'),
@@ -488,7 +504,7 @@ async function sendWhip(agent, project) {
 
 function newAgent(project) {
   openAgentModal(null, project, {
-    demo: DEMO, toast: (t, k) => ui.toast(t, k),
+    demo: DEMO, toast: (t, k) => ui.toast(t, k), onStarted,
     // until the server reads the new session, the tag is already set
     onCreated: (id, tag) => { if (tag) tagsNow.set(id, tag); if (DEMO) window.dispatchEvent(new CustomEvent('rsc-demo-agent', { detail: { project: project.id, id, tag } })); },
   });
@@ -1057,7 +1073,7 @@ function tell(state) {
   for (const p of state.projects) for (const a of p.agents) {
     const n = noticeOf(a, lastStatus.get(a.id));
     lastStatus.set(a.id, a.status);
-    if (!n || chatOf() === a.id || hiddenProjects.has(p.id) || deleted.has(a.id)) continue; // with its chat open, you are already reading it
+    if (!n || chatOf() === a.id || hiddenProjects.has(p.id) || deleted.has(a.id) || !inAccount(a)) continue; // with its chat open, you are already reading it
     const zone = zones.get(p.id)?.zone;
     notices.push({ ...n, project: p.name, who: `${agentName(a.id)}${a.tag ? ` (${a.tag})` : ''}`, color: zone ? '#' + new THREE.Color(zone.accent).getHexString() : '' });
   }
@@ -1065,6 +1081,7 @@ function tell(state) {
 function onState(state) {
   update.seen(state.version);
   lastRaw = state;
+  seeAccounts(state.accounts);
   for (const [id, until] of summoned) if (until < Date.now()) summoned.delete(id);
   state = applyOverrides(state);
   lastState = state;
@@ -1091,7 +1108,7 @@ crew = createCrew({ scene, getHQ: () => hq, getCity: () => city, onAgent: (id) =
 if (!OFFICE) play = createPlay({
   scene, renderPass, labels: labels.domElement, backdrop, orthoCamera: camera, T,
   renderer, bloom, hemi, rim, sun, // the Wasteland changes exposure, bloom and lights (and gives them back on return)
-  getCity: () => city, getHQ: () => hq, isBlocked: () => modalOpen() || !!document.querySelector('.tagpop'),
+  getCity: () => city, getHQ: () => hq, isBlocked: () => modalOpen() || !!document.querySelector('.tagpop, dialog[open]'),
   onStart: () => { controls.enabled = false; queueMicrotask(() => notices.draw()); city?.life?.setPlay(true); hq?.setCut(null); hq?.setRoof(false); if (lastState) updateTags(lastState.projects); },
   onStop: () => { controls.enabled = true; notices.draw(); city?.life?.setPlay(false); hq?.setCut(azIndex); hq?.setRoof(true); placeCamera(); if (lastState) updateTags(lastState.projects); },
   getAgents: playAgents, getCrew: () => crew, aboutAgent,

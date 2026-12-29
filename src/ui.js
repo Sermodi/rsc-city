@@ -4,6 +4,7 @@ import { T } from './theme.js';
 import { padName } from './fly/names.js';
 import { STATUS_LABEL, timeAgo } from './kit.js';
 import { tagChip } from './tags.js';
+import { accountButtons, accountChip } from './accounts.js';
 import { groupsOf, nameOf } from './copies.js';
 import { COLUMNS, boardOf } from './tasks.js';
 import { say, tn, ts, num, lang, LANGS, setLang } from './i18n.js';
@@ -21,7 +22,7 @@ export function agentName(id) {
   return NAMES[h % NAMES.length];
 }
 
-export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, onLeaveBrain, onNote, onPointNote, onDelete, onProjects, onAgent, onSummon, onSendHome, onNewAgent, onHide, onTag, onName, onBoard, onArea, where = () => '', onStyle, onPlay, themes = [], style, demo, office = false }) {
+export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, onLeaveBrain, onNote, onPointNote, onDelete, onProjects, onAgent, onSummon, onSendHome, onNewAgent, onHide, onTag, onName, onBoard, onArea, onAccount, where = () => '', onStyle, onPlay, themes = [], style, demo, office = false }) {
   const root = document.getElementById('ui');
   root.innerHTML = `
     <header class="brand card">
@@ -37,7 +38,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
     <div class="styles card">${themes.map((t) => `<button data-s="${t.id}" class="${t.id === style ? 'on' : ''}" title="${t.name}"><span>${icon(t.icon, { size: 15 })}</span><em>${t.name}</em></button>`).join('')}</div>
     ${office ? '' : `<button class="play card" title="${say('Walk into the HQ yourself and move around the city (G key)')}"><span>${icon('play', { size: 18 })}</span><b>${say('Play')}</b><small>G</small></button>`}
     <section class="totals card"></section>
-    <nav class="projects card"><h2>${say('Projects')} <button class="allp" title="${say('See every project and choose which ones show (P)')}">${icon('filter', { size: 12 })} ${say('Filter')}</button></h2><ul></ul><div class="hiddenp"></div></nav>
+    <nav class="projects card"><h2>${say('Projects')} <button class="allp" title="${say('See every project and choose which ones show (P)')}">${icon('filter', { size: 12 })} ${say('Filter')}</button></h2><div class="accs" role="group" aria-label="${say('Claude accounts')}"></div><ul></ul><div class="hiddenp"></div></nav>
     <aside class="newest card"></aside>
     <aside class="panel card"></aside>
     <div class="controls">
@@ -72,6 +73,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
   });
   $('.allp').addEventListener('click', () => onProjects());
   $('.hiddenp').addEventListener('click', () => onProjects());
+  $('.accs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) onAccount(b.dataset.account); });
   $('.styles').addEventListener('click', (e) => { const b = e.target.closest('button[data-s]'); if (b && !b.classList.contains('on')) onStyle(b.dataset.s); });
   $('.langs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.dataset.l !== lang) setLang(b.dataset.l); });
   $('.areas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) onArea(b.dataset.k); });
@@ -111,7 +113,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
   const again = () => { if (drawn) api.render(...drawn); };
   const crewRow = (a) => (leaving.has(a.id) ? `<div class="who leaving">${say('Deleting {name}…', { name: esc(agentName(a.id)) })}</div>` : asking === a.id
     ? `<div class="who bye-ask" role="alertdialog" aria-label="${say('Delete {name}?', { name: esc(agentName(a.id)) })}"><span>${say('Delete {name}?', { name: `<b>${esc(agentName(a.id))}</b>` })}</span><button data-bye="yes" data-id="${esc(a.id)}">${say('Yes')}</button><button data-bye="no" data-id="${esc(a.id)}">${say('No')}</button></div>`
-    : `<div class="who"><button data-agent="${esc(a.id)}" title="${say('Open its chat · {a}', { a: esc(a.title || ts(a.activity)) })}"><i class="dot ${a.status}"></i><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}</button><button class="bin" data-bye="ask" data-id="${esc(a.id)}" title="${say('Delete {name}: its session goes to the trash', { name: esc(agentName(a.id)) })}" aria-label="${say('Delete {name}?', { name: esc(agentName(a.id)) })}">${icon('trash', { size: 15 })}</button></div>`);
+    : `<div class="who"><button data-agent="${esc(a.id)}" title="${say('Open its chat · {a}', { a: esc(a.title || ts(a.activity)) })}"><i class="dot ${a.status}"></i><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}${accountChip(a.account, true)}</button><button class="bin" data-bye="ask" data-id="${esc(a.id)}" title="${say('Delete {name}: its session goes to the trash', { name: esc(agentName(a.id)) })}" aria-label="${say('Delete {name}?', { name: esc(agentName(a.id)) })}">${icon('trash', { size: 15 })}</button></div>`);
   // the agents of a project, with a line per working copy when there is more than one
   const copyLine = (g) => (g.copy ? `<span class="cpy" style="--k:${g.color}" title="${esc(g.copy.id)}">${icon('branch', { size: 14 })} ${esc(nameOf(g.copy))}</span>` : `<span class="cpy main">${icon('folder', { size: 14 })} ${say('Main copy')}</span>`);
   const inCopies = (agents, order, row, tag = 'div') => {
@@ -158,6 +160,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
       $('.totals').innerHTML = ['working', 'help', 'done', 'idle']
         .map((s) => `<div class="tot ${s}"><b>${c[s]}</b><span>${STATUS_LABEL[s]}</span></div>`).join('');
       drawn = [state, openId];
+      paint($('.accs'), accountButtons());
       paint($('.projects ul'), state.projects.map((p) => {
         const counts = { working: 0, help: 0, done: 0, idle: 0 };
         for (const a of p.agents) if (a.status in counts) counts[a.status]++;
@@ -190,7 +193,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
               <img src="${logo(a.provider)}" alt="">
               <div class="ainfo">
                 <div class="atop"><b title="${say('Open its chat')}">${esc(agentName(a.id))}</b><span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></div>
-                <button class="tagedit" data-act="tag" data-id="${esc(a.id)}" title="${say('Change what it works on')}">${a.tag ? tagChip(a.tag) + icon('edit', { size: 11 }) : `${icon('tag', { size: 11 })} ${say('Add a tag')}`}</button>
+                <button class="tagedit" data-act="tag" data-id="${esc(a.id)}" title="${say('Change what it works on')}">${a.tag ? tagChip(a.tag) + icon('edit', { size: 11 }) : `${icon('tag', { size: 11 })} ${say('Add a tag')}`}</button>${accountChip(a.account)}
                 <div class="arow">
                   <button class="mini" data-act="chat" data-id="${esc(a.id)}" title="${say('Write to it')}">${icon('chat', { size: 13 })} ${say('Talk')}</button>
                   ${['home', 'idle', 'done'].includes(a.status) ? `<button class="mini call" data-act="call" data-id="${esc(a.id)}" title="${say('Bring it back to its desk')}">${icon('call', { size: 13 })} ${say('Call')}</button>` : ''}

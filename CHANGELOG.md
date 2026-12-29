@@ -5,6 +5,21 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.23.0 (2026-12-29)
+
+If you use several Claude accounts on the same computer, the city tells them apart. Thanks to @Sermodi.
+
+**New**
+
+- **Whose each agent is.** Each Claude agent carries the name and the colour of its account, and above the projects you choose to see one or all of them. The
+  name comes from the folder of each copy of Claude Desktop: `Claude-Work` is "Work".
+- **It asks before writing to another account.** What you send from the city goes out with the account of the terminal, so it asks once for each session.
+
+**Good to know**
+
+- With a single account, nothing changes.
+- The city only takes the ids of the sessions from Claude Desktop, and the identifiers of your accounts do not reach the page.
+
 ## v0.22.0 (2026-12-29)
 
 Office mode: the city without its game, to use it at work. Thanks to @Sermodi.

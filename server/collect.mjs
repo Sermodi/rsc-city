@@ -13,6 +13,7 @@ import { linesOfCode } from './code.mjs';
 import { brainSummary } from './brain.mjs';
 import { copyOf, repoOfGone, workingCopy } from './copies.mjs';
 import { asksOutside, markWaiting } from './live.mjs';
+import { claudeAccounts } from './accounts.mjs';
 import { ANTIGRAVITY_DIR, conversations, summaryOf, kindOf, callsOf, asClaude, asksYou, requestOf, failedStep } from './antigravity.mjs';
 
 const HOME = os.homedir();
@@ -277,7 +278,7 @@ async function scanClaude(now, fileCache) {
         const head = await readHead(file);
         const cwd = head.find((e) => e.cwd)?.cwd || '';
         const firstTs = Date.parse(head.find((e) => e.timestamp)?.timestamp || '') || st.birthtimeMs;
-        cached = { cwd, firstTs };
+        cached = { cwd, firstTs, fromApp: head.find((e) => e.entrypoint)?.entrypoint === 'claude-desktop' };
         fileCache.set(file, cached);
       }
       const sessionId = f.name.replace(/\.jsonl$/, '');
@@ -308,7 +309,7 @@ async function scanClaude(now, fileCache) {
       sessions.push({
         id: sessionId, provider: 'claude', cwd, title: s.title, prompt: clip(s.prompt, 120),
         branch: s.branch, copy: copyFor(sessionId, tail, cwd), model: s.model, rawStatus, activity, said: s.said, pending: s.pending || subagents.length > 0,
-        startedAt: cached.firstTs, lastActivity: Math.max(st.mtimeMs, subLast), ownActivity: st.mtimeMs, subagents,
+        startedAt: cached.firstTs, lastActivity: Math.max(st.mtimeMs, subLast), ownActivity: st.mtimeMs, subagents, fromApp: cached.fromApp,
       });
     }
   }
@@ -588,7 +589,7 @@ export const knownProject = (p) => lastProjects.has(p);
 export async function collect() {
   const now = Date.now();
   const none = { sessions: [], projectsActivity: [] };
-  const [c, x, g] = await Promise.all([scanClaude(now, fileCache), scanCodex(now, fileCache), scanAgy(now, fileCache).catch(() => none)]);
+  const [c, x, g, accounts] = await Promise.all([scanClaude(now, fileCache), scanCodex(now, fileCache), scanAgy(now, fileCache).catch(() => none), claudeAccounts()]);
   const projects = new Map();
   const touch = (cwd, url) => {
     if (ignoredCwd(cwd)) return null;
@@ -606,11 +607,13 @@ export async function collect() {
   }
   const sessions = [...c.sessions, ...x.sessions, ...g.sessions];
   markWaiting(sessions, now, (s) => finalStatus(s.rawStatus, now - s.lastActivity, s.pending) === 'working');
-  for (const { file, asks, url, ...s } of sessions) {
+  for (const { file, asks, fromApp, url, ...s } of sessions) {
     if (isHidden(s.id)) continue; // deleted, or replaced when the context was cleared
     const p = touch(s.cwd, url);
     if (!p) continue;
     const age = now - s.lastActivity;
+    const account = s.provider === 'claude' && accounts.of(s.id, fromApp);
+    if (account) s.account = account;
     p.agents.push({ ...s, branch: s.copy?.branch || s.branch, tag: tagOf(s.id), project: p.id, status: finalStatus(s.rawStatus, age, s.pending), idleMs: age });
   }
   const list = [...projects.values()].map((p) => {
@@ -629,5 +632,5 @@ export async function collect() {
   // size from 1 to 5 for the list (log scale: 0.5k → 1 · 64k → 4 · 500k → 5). src/hq/layout.js works out the zone
   for (const p of list) p.tier = p.loc ? Math.max(1, Math.min(5, Math.ceil((Math.log2(p.loc / 500) + 1) / 2.4))) : 1;
   lastProjects = new Set(list.map((p) => p.path));
-  return { now, rules: RULES, projects: list.slice(0, 24) };
+  return { now, rules: RULES, projects: list.slice(0, 24), ...(accounts.list.length ? { accounts: accounts.list } : {}) };
 }

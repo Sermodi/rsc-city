@@ -13,7 +13,7 @@ const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rsc city atta
 const project = fs.mkdtempSync(fileURLToPath(new URL('../.test-attach-', import.meta.url)));
 const dir = (n) => { const d = path.join(tmp, n); fs.mkdirSync(d, { recursive: true }); return d; };
 const bin = dir('bin'), home = dir('home');
-const env = { ...process.env, RSC_CITY_CLAUDE_DIR: dir('claude'), RSC_CITY_CODEX_DIR: dir('codex'), RSC_CITY_ANTIGRAVITY_DIR: dir('gemini'), RSC_CITY_HOME: home, CLAUDE_CONFIG_DIR: dir('config'), PATH: bin, RSC_CITY_ATTACH_BYTES: '200000' };
+const env = { ...process.env, RSC_CITY_CLAUDE_DIR: dir('claude'), RSC_CITY_CODEX_DIR: dir('codex'), RSC_CITY_ANTIGRAVITY_DIR: dir('gemini'), RSC_CITY_HOME: home, CLAUDE_CONFIG_DIR: dir('config'), RSC_CITY_DESKTOP_DIRS: '', PATH: bin, RSC_CITY_ATTACH_BYTES: '200000' };
 Object.assign(process.env, env);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const line = (o) => JSON.stringify({ timestamp: new Date().toISOString(), ...o }) + '\n';

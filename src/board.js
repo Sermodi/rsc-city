@@ -4,7 +4,8 @@ import { icon } from './icons.js';
 import { STATUS_LABEL, timeAgo } from './kit.js';
 import { agentName } from './ui.js';
 import { tagChip } from './tags.js';
-import { openShell, api } from './modals.js';
+import { accountChip, mayWrite, newChip } from './accounts.js';
+import { openShell, api, wayOf } from './modals.js';
 import { logo, PROVIDERS } from './providers.js';
 import { askInstall } from './install.js';
 import { COLUMNS, boardOf, queueOf } from './tasks.js';
@@ -22,7 +23,7 @@ export function refreshBoard(projects) {
   if (p) live.render(p);
 }
 
-export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTag, toast }) {
+export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTag, onStarted, toast }) {
   const m = openShell('board', `
     <header class="mhead">
       <div class="mtitle"><div class="mname"><b>${esc(project.name)}</b><span class="count"></span></div>
@@ -49,7 +50,10 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
   }
   async function give(id, agent, provider = 'claude') {
     closePicker();
+    // in the queue it goes out later, when you may not be here: it asks now, however it would get there today
+    if (agent && !(await mayWrite(agent, { way: demo || !free(agent) ? null : () => wayOf(agent) }))) return;
     const r = await act('start', { id, agentId: agent?.id, provider: agent?.provider || provider, mode: 'auto', ...prefs(agent?.provider || provider) }, () => give(id, agent, provider));
+    if (r && !agent && provider === 'claude') onStarted?.();
     if (r) toast(!agent ? say('A new agent is coming for this task') : (r.state || (free(agent) ? 'doing' : 'queued')) === 'queued' ? say("In {name}'s queue: it starts when {name} finishes", { name: agentName(agent.id) }) : say('{name} is on it', { name: agentName(agent.id) }), 'done');
   }
 
@@ -62,7 +66,7 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
     const team = [...p.agents].sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.lastActivity - a.lastActivity);
     const teamHtml = team.map((a) => `<li data-agent="${esc(a.id)}" class="${a.status}${free(a) ? ' free' : ''}" tabindex="0" title="${say('Open its chat')}">
         <img src="${logo(a.provider)}" alt=""><div>
-        <p><b>${esc(agentName(a.id))}</b><button class="tagedit" data-a="tag">${a.tag ? tagChip(a.tag) : `${icon('tag', { size: 11 })} ${say('Tag')}`}</button><span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></p>
+        <p><b>${esc(agentName(a.id))}</b><button class="tagedit" data-a="tag">${a.tag ? tagChip(a.tag) : `${icon('tag', { size: 11 })} ${say('Tag')}`}</button>${accountChip(a.account)}<span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></p>
         <p class="now">${esc(free(a) ? where(a.id) || ts(a.activity) : ts(a.activity))}</p>
         <p class="what">${esc(a.title || a.prompt || '')}</p>
         ${a.subagents?.length ? `<p class="subs">${icon('screen', { size: 11 })} ${tn(a.subagents.length, '{n} subagent', '{n} subagents')}</p>` : ''}
@@ -73,7 +77,7 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
         ${k.error ? `<p class="err">${icon('warn', { size: 11 })} ${esc(ts(k.error))}</p>` : ''}
         ${k.queue ? `<p class="q">${icon('queue', { size: 12 })} ${say('Queued · #{n}', { n: k.queue })}</p>` : ''}
         ${k.note ? `<p class="n">${esc(k.note)}</p>` : ''}
-        <footer>${k.agent ? `<button class="who" data-a="chat" title="${say('Open its chat')}"><img src="${logo(k.agent.provider)}" alt=""> ${esc(agentName(k.agent.id))}</button>` : ''}${tagChip(k.agent?.tag || k.tag)}
+        <footer>${k.agent ? `<button class="who" data-a="chat" title="${say('Open its chat')}"><img src="${logo(k.agent.provider)}" alt=""> ${esc(agentName(k.agent.id))}</button>` : ''}${tagChip(k.agent?.tag || k.tag)}${accountChip(k.agent?.account, true)}
           <span class="acts">${c.id === 'todo' ? `${!k.queue ? `<button class="mini ok" data-a="give">${say('Assign')}</button>` : k.ready ? `<button class="mini ok" data-a="now">${say('Start now')}</button>` : ''}${k.queue ? `<button data-a="todo" title="${say('Take out of the queue')}">${icon('back', { size: 12 })}</button>` : ''}<button data-a="edit" title="${say('Edit')}">${icon('edit', { size: 12 })}</button>` : ''}
           ${!k.auto && c.id === 'todo' ? `<button data-a="done" title="${say('Mark as done')}">${icon('check', { size: 13 })}</button>` : ''}
           ${!k.auto && c.id === 'done' ? `<button data-a="todo" title="${say('Back to “To do”')}">${icon('back', { size: 12 })}</button>` : ''}
@@ -96,8 +100,8 @@ export function openBoardModal(project, { demo, where, onAgent, onNewAgent, onTa
     picker = document.createElement('div');
     picker.className = 'tagpop bpick';
     picker.innerHTML = `<h5>${say('Who gets it?')}</h5>
-      ${Object.entries(PROVIDERS).map(([k, x]) => `<button data-new="${k}"><img src="${x.logo}" alt=""><b>${say('New agent')}</b><small>${x.name}</small></button>`).join('')}
-      ${ok.map((a) => `<button data-who="${esc(a.id)}"><img src="${logo(a.provider)}" alt=""><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}<small>${esc(turn(a))}</small></button>`).join('')}
+      ${Object.entries(PROVIDERS).map(([k, x]) => `<button data-new="${k}"><img src="${x.logo}" alt=""><b>${say('New agent')}</b>${newChip(k)}<small>${x.name}</small></button>`).join('')}
+      ${ok.map((a) => `<button data-who="${esc(a.id)}"><img src="${logo(a.provider)}" alt=""><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}${accountChip(a.account)}<small>${esc(turn(a))}</small></button>`).join('')}
       <p>${say('Whoever is free starts as soon as you choose. Whoever is busy takes it when they finish, in the same conversation.')}</p>`;
     m.appendChild(picker);
     picker.style.left = Math.min(innerWidth - 312, r.left) + 'px';

@@ -700,6 +700,20 @@ body.playing .areas, body.inside .areas { display: none; }
 .alabel .cpy { gap: 3px; font-size: 11px; }
 .bcopies { display: inline-flex; align-items: center; gap: 2px; font: 700 12px var(--mono); color: #d8f3ff; }
 
+/* ---------- Claude accounts, when there is more than one ---------- */
+.acc { display: inline-flex; align-items: center; gap: 4px; flex: none; min-width: 0; max-width: 150px; color: var(--k); font: 700 11px/1.5 'Inter', system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; }
+.acc .ico { flex: none; }
+.acc > span { overflow: hidden; text-overflow: ellipsis; }
+.alabel .acc { max-width: 90px; }
+.ainfo > .acc { margin-left: 6px; vertical-align: middle; }
+.mname .acc { font-size: 13px; }
+.accs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 8px 6px; }
+.accs:empty { display: none; }
+.accs button { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: transparent; color: var(--k, var(--ink)); font: 600 12px inherit; font-family: inherit; cursor: pointer; }
+.accs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accs button:hover { background: rgba(127, 127, 127, .15); }
+.accs button.on { border-color: currentColor; background: rgba(127, 127, 127, .2); }
+
 /* the style of the city: with its name, and always at hand */
 .styles button { color: var(--ink); font-size: 14px; }
 .styles button span { opacity: .9; }

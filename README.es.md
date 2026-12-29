@@ -117,6 +117,10 @@ sesión la guardó, o por el nombre (`tienda-fix` era de `tienda`).
 - **Una mesa por agente**, y siempre alguna libre para el siguiente.
 - **Un grupo de mesas por copia de trabajo.** Si alguien trabaja en un worktree de git, sus mesas tienen una alfombra de su color y
   un cartel con la rama. Cuentan los ficheros que toca, no la carpeta donde lo abriste. Si cambia de copia, cambia de mesa.
+- **Varias cuentas de Claude.** Si usas más de una en el mismo ordenador, cada una con su copia de Claude Desktop, cada agente de
+  Claude lleva el nombre y el color de su cuenta, y encima de los proyectos eliges ver una o todas. El nombre sale de la carpeta de
+  esa copia: `Claude-Trabajo` es «Trabajo». Lo que envías desde la ciudad sale siempre con la cuenta de la terminal, así que pregunta
+  antes de escribir a una sesión de otra, salvo que la tengas abierta en una ventana conectada.
 - **Un subagente es una pantalla más** en la mesa de quien lo lanzó. Cuantos más lanza, más grande es su muro de monitores.
 
 ### Los agentes: qué significa cada color
@@ -413,6 +417,7 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_CLAUDE_DIR` | `~/.claude/projects` | Dónde están las sesiones de Claude Code |
 | `RSC_CITY_CODEX_DIR` | `~/.codex/sessions` | Dónde están las de Codex |
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Dónde están las de Antigravity: la aplicación, el IDE y `agy` |
+| `RSC_CITY_DESKTOP_DIRS` | Toda carpeta `Claude*` donde el sistema guarda los datos de las aplicaciones | Las carpetas de tus copias de Claude Desktop, para distinguir las cuentas. Separadas por `:` (`;` en Windows). Vacía: no busca |
 | `RSC_CITY_HOME` | `~/.rsc-city` | Dónde guarda la ciudad lo suyo |
 | `RSC_CITY_INTERVAL_MS` | `2000` | Cada cuántos milisegundos lee los registros |
 | `RSC_CITY_OFFICE` | `0` | Con `1`, lo mismo que `--office` |
@@ -597,6 +602,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `index.mjs` | Arranca, sirve la página y abre el navegador |
 | `api.mjs` | La API: estado, eventos y acciones con clave |
 | `collect.mjs` | Lee los registros y deduce proyectos, agentes y estados |
+| `accounts.mjs` | De qué cuenta de Claude es cada sesión |
 | `gist.mjs` | Resume lo que dice un agente para las notificaciones |
 | `antigravity.mjs` | Dónde guarda Antigravity sus conversaciones, qué dicen sus líneas y dónde está `agy` |
 | `agents.mjs` | Lanza un agente, lo para, lo borra; sus skills y MCPs |
@@ -615,6 +621,7 @@ El servidor no tiene dependencias. La página solo usa [three.js](https://threej
 | `main.js` | La escena, la cámara y el paso de estados a animaciones |
 | `hq/` | La sede: plano, muebles, cancha, pantallas y colores |
 | `copies.js` | Las copias de trabajo: su color y quién se sienta dónde |
+| `accounts.js` | Las cuentas de Claude: su color, el filtro y la pregunta antes de escribir a otra |
 | `crew.js` | Dónde va cada agente y su nombre flotante |
 | `ui.js`, `modals.js` | Paneles, chat, proyectos y ficha de nota |
 | `chatlog.js`, `attach.js` | La conversación del chat, con sus pasos, y los archivos que adjuntas |

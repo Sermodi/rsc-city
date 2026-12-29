@@ -26,6 +26,8 @@ export const held = new Set(); // the agents who are with you, playing or having
 
 // [the project, its agents, the copy they work in]
 const COPIES = [[0, [1, 4], 'feat/google-login'], [0, [2], 'fix/invoice-tax'], [1, [2, 3], 'feat/calendar']];
+// two Claude accounts, the second one in these projects
+const ACCOUNTS = [{ key: 'main', name: '', terminal: true }, { key: 'app:Work', name: say('Work'), terminal: false }], AT_WORK = [2, 4, 7];
 export function startDemo(onState) {
   let seed = 42;
   const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -47,10 +49,12 @@ export function startDemo(onState) {
 
   for (const [p, who, branch] of COPIES) for (const i of who) { const name = branch.replace('/', '-'), a = projects[p].agents[i]; Object.assign(a, { branch, copy: { id: `${projects[p].id}/.worktrees/${name}`, name, branch } }); }
 
+  projects.forEach((p, i) => { for (const a of p.agents) if (a.provider === 'claude') a.account = ACCOUNTS[AT_WORK.includes(i) ? 1 : 0]; });
+
   // "New agent" in the demo: it comes in through the door and sits down
   addEventListener('rsc-demo-agent', ({ detail: d }) => {
     const p = projects.find((x) => x.id === d.project), now = Date.now();
-    p?.agents.push({ id: d.id, provider: 'claude', title: pick(TASKS), prompt: '', tag: d.tag, branch: 'main', model: '', status: 'working', activity: 'Reading your message', startedAt: now, lastActivity: now, idleMs: 0, subagents: [], nextChange: now + 15000 });
+    p?.agents.push({ id: d.id, provider: 'claude', account: ACCOUNTS[0], title: pick(TASKS), prompt: '', tag: d.tag, branch: 'main', model: '', status: 'working', activity: 'Reading your message', startedAt: now, lastActivity: now, idleMs: 0, subagents: [], nextChange: now + 15000 });
     tick();
   });
 
@@ -64,7 +68,7 @@ export function startDemo(onState) {
     if (d.action === 'start') {
       let a = p.agents.find((x) => x.id === d.agentId);
       if (a && (a.status === 'working' || a.status === 'help')) { Object.assign(task, { state: 'queued', agentId: a.id, queuedAt: now }); return tick(); }
-      if (!a) p.agents.push(a = { id: crypto.randomUUID(), provider: d.provider, tag: task.tag, prompt: '', branch: 'main', model: '', startedAt: now, subagents: [] });
+      if (!a) p.agents.push(a = { id: crypto.randomUUID(), provider: d.provider, ...(d.provider === 'claude' ? { account: ACCOUNTS[0] } : {}), tag: task.tag, prompt: '', branch: 'main', model: '', startedAt: now, subagents: [] });
       begin(a, task, now);
     }
     tick();
@@ -104,7 +108,7 @@ export function startDemo(onState) {
       for (const task of p.tasks) if (task.state === 'doing' && p.agents.find((a) => a.id === task.agentId)?.status === 'done') { task.state = 'done'; task.doneAt = now; }
       for (const task of p.tasks.filter((x) => x.state === 'queued').sort((a, b) => a.queuedAt - b.queuedAt)) { const a = p.agents.find((x) => x.id === task.agentId); if (a?.status === 'done' && now - a.lastActivity > 1500) begin(a, task, now); }
     }
-    onState({ now, projects: structuredClone(projects) });
+    onState({ now, accounts: ACCOUNTS, projects: structuredClone(projects) });
   }
   tick();
   setInterval(tick, 2000);

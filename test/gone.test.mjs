@@ -10,7 +10,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rsc-city-gone-'));
 // the city ignores the temporary folder, and what is inside a `.worktrees/` is of its repository: when this runs in a copy of the city, it goes to the main one
 const here = path.join(path.dirname(fileURLToPath(import.meta.url)), '..').split(/\/\.worktrees\/|\/\.claude\/worktrees\//)[0];
 const base = fs.mkdtempSync(path.join(here, '.test-gone-'));
-Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home') });
+Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home') });
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(base, { recursive: true, force: true }); });
 // these folders are inside the repository of the city itself: here it does not count
 const exists = fs.existsSync;

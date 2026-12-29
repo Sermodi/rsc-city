@@ -10,7 +10,7 @@ import { groupsOf, movers, seatPlan } from '../src/copies.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rsc-city-copies-'));
 const base = fs.mkdtempSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.test-copies-')); // the city ignores the temporary folder
-Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: path.join(tmp, 'config') });
+Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: path.join(tmp, 'hermes'), RSC_CITY_HOME: path.join(tmp, 'home'), RSC_CITY_DESKTOP_DIRS: '', CLAUDE_CONFIG_DIR: path.join(tmp, 'config') });
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(base, { recursive: true, force: true }); });
 const main = path.join(base, 'shop'), inner = path.join(main, '.worktrees', 'cart'), next = path.join(base, 'shop-login');
 const git = (...a) => execFileSync('git', ['-C', main, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { stdio: 'pipe' });

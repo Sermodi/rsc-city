@@ -4,8 +4,10 @@ export const PROVIDERS = {
   codex: { name: 'Codex', logo: 'logos/openai.svg', color: 0x10a37f },
   antigravity: { name: 'Antigravity', logo: 'logos/antigravity.png', color: 0x6d5dfc },
   hermes: { name: 'Hermes', logo: 'logos/hermes.png', color: 0xffd700, watchOnly: true }, // its database is read-only: the city watches it, it does not write to it
+  copilot: { name: 'GitHub Copilot CLI', logo: 'logos/copilot-cli.svg', color: 0x6274ac, watchOnly: true },
 };
 export const providerOf = (p) => PROVIDERS[p] || PROVIDERS.claude;
 export const logo = (p) => providerOf(p).logo;
-// a watched program is only read: its agents are never offered work, launched, or whipped into "working"
-export const watchOnly = (p) => !!PROVIDERS[p || 'claude']?.watchOnly;
+export const watchOnly = (p) => !!providerOf(p).watchOnly;
+export const readOnlyAgent = (agent, project) => !!(project?.readOnly || agent?.readOnly || watchOnly(agent?.provider));
+export const writableProviders = Object.entries(PROVIDERS).filter(([id]) => !watchOnly(id));

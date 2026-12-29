@@ -12,7 +12,7 @@ const project = fs.mkdtempSync(path.join(root, '.test-project-')); // the city i
 fs.mkdirSync(path.join(project, '.git'));
 const hermes = path.join(tmp, 'hermes');
 fs.mkdirSync(hermes, { recursive: true });
-Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_HERMES_DIR: hermes, RSC_CITY_HOME: path.join(tmp, 'home') });
+Object.assign(process.env, { RSC_CITY_CLAUDE_DIR: path.join(tmp, 'claude'), RSC_CITY_CODEX_DIR: path.join(tmp, 'codex'), RSC_CITY_ANTIGRAVITY_DIR: path.join(tmp, 'gemini'), RSC_CITY_COPILOT_DIR: path.join(tmp, 'copilot'), RSC_CITY_HERMES_DIR: hermes, RSC_CITY_HOME: path.join(tmp, 'home') });
 const { DatabaseSync } = await import('node:sqlite');
 const { hermesState, collect } = await import('../server/collect.mjs');
 const { sessionsSince } = await import('../server/hermes.mjs');
@@ -155,5 +155,5 @@ test('watch only: the city never offers work to a watched agent', async () => {
   assert.equal(watchOnly('hermes'), true);
   assert.equal(watchOnly('claude'), false);
   assert.equal(watchOnly(undefined), false, 'no provider means Claude Code, the one that can be worked');
-  assert.deepEqual(Object.entries(PROVIDERS).filter(([, x]) => x.watchOnly).map(([k]) => k), ['hermes'], 'and it is the only one');
+  assert.deepEqual(Object.entries(PROVIDERS).filter(([, x]) => x.watchOnly).map(([k]) => k).sort(), ['copilot', 'hermes'], 'neither provider accepts assignments');
 });

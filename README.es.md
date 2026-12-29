@@ -54,11 +54,12 @@ Y tú no lo sabes, porque estás mirando el tercero.
 | No sabes qué hay escrito en la wiki del proyecto | Bajas al cerebro y la recorres en un grafo |
 
 No instala nada en tus agentes ni cambia su configuración. Lee los registros que Claude Code, Codex y Antigravity ya escriben en tu disco, y la base de datos de Hermes en solo lectura: nunca escribe ahí.
+También puedes seguir las sesiones de GitHub Copilot CLI en modo de solo lectura.
 
 ## Arrancar
 
 Necesitas [Node.js](https://nodejs.org) 18 o posterior y un navegador con WebGL. Para que haya alguien en la sede, haber usado
-Claude Code, Codex, Antigravity o Hermes en los últimos tres días.
+Claude Code, Codex, Antigravity, Hermes o GitHub Copilot CLI en los últimos tres días.
 
 **Pégale esto a tu agente:**
 
@@ -422,6 +423,8 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_PORT` | `4317` | El puerto |
 | `RSC_CITY_CLAUDE_DIR` | `~/.claude/projects` | Dónde están las sesiones de Claude Code |
 | `RSC_CITY_CODEX_DIR` | `~/.codex/sessions` | Dónde están las de Codex |
+| `RSC_CITY_COPILOT_DIR` | `~/.copilot/session-state` | Sesiones de Copilot CLI. Respeta `COPILOT_HOME` si no indicas otra ruta |
+| `RSC_CITY_HOME_PROJECT` | Desactivado | Nombre del grupo de sesiones iniciadas en tu carpeta personal |
 | `RSC_CITY_ANTIGRAVITY_DIR` | `~/.gemini` | Dónde están las de Antigravity: la aplicación, el IDE y `agy` |
 | `RSC_CITY_HERMES_DIR` | `~/.hermes` | Dónde están las de Hermes: su base de datos y la de los perfiles |
 | `RSC_CITY_DESKTOP_DIRS` | Toda carpeta `Claude*` donde el sistema guarda los datos de las aplicaciones | Las carpetas de tus copias de Claude Desktop, para distinguir las cuentas. Separadas por `:` (`;` en Windows). Vacía: no busca |
@@ -430,6 +433,15 @@ Pulsa `G` y apareces en la puerta. Entras andando, recorres las zonas y, junto a
 | `RSC_CITY_OFFICE` | `0` | Con `1`, lo mismo que `--office` |
 | `RSC_CITY_REGISTRY` | `https://registry.npmjs.org` | Dónde busca versiones nuevas, si usas una copia de npm |
 
+**Varias carpetas y WSL.** Para ver las sesiones de Codex de Linux y de Windows en la misma ciudad, sustituye `Alex` por tu usuario de Windows. Usa `:` en Linux, WSL y macOS, y `;` en Windows. Funciona también con `RSC_CITY_CLAUDE_DIR`.
+
+```sh
+RSC_CITY_CODEX_DIR="$HOME/.codex/sessions:/mnt/c/Users/Alex/.codex/sessions" RSC_CITY_HOME_PROJECT=Casa npx rsc-city
+```
+
+Pon primero la carpeta que usa tu programa local. Si se repite una sesión, gana la primera carpeta que la contiene. Las demás fuentes y Copilot CLI permiten consultar actividad e historial, sin enviar mensajes, asignar tareas ni borrar conversaciones. City lee los eventos locales de Copilot y usa los datos de su espacio de trabajo cuando falta la ruta.
+
+**Casa** mantiene juntas las sesiones iniciadas en tu carpeta personal aunque luego cambien de directorio. Es de solo lectura y City no recorre esa carpeta para contar código. Si omites la variable se mantiene el filtro habitual. La raíz del sistema siempre queda fuera.
 **Modo oficina.** `npx rsc-city --office` arranca la ciudad para trabajar: sin modo juego, Páramo, látigo ni pistola, y sin sus
 botones ni sus teclas. El chat, el tablón, el cerebro, los proyectos y la papelera son los mismos, y quien está libre sigue yendo al
 café, a la cancha o al skatepark. La ciudad acaba en la calle que rodea la sede y las casas, sin barrios alrededor. Se elige al arrancar, no en la página. No es un candado: quien arranca la ciudad puede no ponerlo.

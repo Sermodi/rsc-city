@@ -1,4 +1,4 @@
-import { logo } from './providers.js';
+import { logo, providerOf, readOnlyAgent } from './providers.js';
 import { icon } from './icons.js';
 import { T } from './theme.js';
 import { padName } from './fly/names.js';
@@ -15,6 +15,10 @@ const ORDER = { help: 0, working: 1, done: 2, idle: 3, home: 4 };
 const NAMES = ['Ada', 'Alan', 'Grace', 'Linus', 'Margaret', 'Dennis', 'Barbara', 'Ken', 'Radia', 'Guido', 'Frances', 'Edsger', 'Hedy', 'Donald', 'Katherine', 'Tim', 'Joan', 'Bjarne', 'Lynn', 'Brian'];
 
 const fmt = num;
+
+export function readOnlyBadge() {
+  return `<span class="read-only">${icon('eye', { size: 13 })} ${say('Read-only')}</span>`;
+}
 
 export function agentName(id) {
   let h = 0;
@@ -111,7 +115,9 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
   let asking = null, drawn = null; // who it is asking about · the last thing drawn
   const leaving = new Set(); // you have said yes and it is not gone yet
   const again = () => { if (drawn) api.render(...drawn); };
-  const crewRow = (a) => (leaving.has(a.id) ? `<div class="who leaving">${say('Deleting {name}…', { name: esc(agentName(a.id)) })}</div>` : asking === a.id
+  const crewRow = (a, project) => readOnlyAgent(a, project)
+    ? `<div class="who"><button data-agent="${esc(a.id)}" title="${say('View session history')}"><i class="dot ${a.status}"></i><b>${esc(agentName(a.id))}</b>${readOnlyBadge()}${accountChip(a.account, true)}</button></div>`
+    : (leaving.has(a.id) ? `<div class="who leaving">${say('Deleting {name}…', { name: esc(agentName(a.id)) })}</div>` : asking === a.id
     ? `<div class="who bye-ask" role="alertdialog" aria-label="${say('Delete {name}?', { name: esc(agentName(a.id)) })}"><span>${say('Delete {name}?', { name: `<b>${esc(agentName(a.id))}</b>` })}</span><button data-bye="yes" data-id="${esc(a.id)}">${say('Yes')}</button><button data-bye="no" data-id="${esc(a.id)}">${say('No')}</button></div>`
     : `<div class="who"><button data-agent="${esc(a.id)}" title="${say('Open its chat · {a}', { a: esc(a.title || ts(a.activity)) })}"><i class="dot ${a.status}"></i><b>${esc(agentName(a.id))}</b>${tagChip(a.tag)}${accountChip(a.account, true)}</button><button class="bin" data-bye="ask" data-id="${esc(a.id)}" title="${say('Delete {name}: its session goes to the trash', { name: esc(agentName(a.id)) })}" aria-label="${say('Delete {name}?', { name: esc(agentName(a.id)) })}">${icon('trash', { size: 15 })}</button></div>`);
   // the agents of a project, with a line per working copy when there is more than one
@@ -168,7 +174,7 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
           .map(([s, v]) => `<span class="chip ${s}">${v}</span>`).join('');
         return `<li data-id="${esc(p.id)}" class="${p.id === openId ? 'on' : ''}">
           <span class="tier">${'▮'.repeat(p.tier)}</span><span class="pname">${esc(p.name)}</span><span class="chips">${dots}</span><button class="hide" title="${say('Remove from the HQ')}">${icon('eyeOff', { size: 13 })}</button>
-          ${p.agents.length ? `<div class="crew">${inCopies(p.agents, (a, b) => ORDER[a.status] - ORDER[b.status], crewRow)}</div>` : ''}</li>`;
+          ${p.agents.length ? `<div class="crew">${inCopies(p.agents, (a, b) => ORDER[a.status] - ORDER[b.status], (a) => crewRow(a, p))}</div>` : ''}</li>`;
       }).join(''));
       $('.hiddenp').textContent = state.hiddenCount ? say('{n} out of the HQ · manage', { n: state.hiddenCount }) : '';
     },
@@ -177,34 +183,35 @@ export function createUI({ onOpen, onClose, onRotate, onZoom, onHover, onBrain, 
       panel.classList.add('show');
       paint(panel, `
         <button class="back">${icon('back', { size: 14 })} ${say('See the whole HQ')} <kbd>Esc</kbd></button>
-        <h2>${esc(project.name)} <button class="tagedit" data-act="name" data-id="${esc(project.id)}" title="${say('Change its name in the city')}" aria-label="${say('Change its name in the city')}">${icon('edit', { size: 14 })}</button></h2>
+        <h2>${esc(project.name)} ${project.readOnly ? readOnlyBadge() : `<button class="tagedit" data-act="name" data-id="${esc(project.id)}" title="${say('Change its name in the city')}" aria-label="${say('Change its name in the city')}">${icon('edit', { size: 14 })}</button>`}</h2>
         <p class="path">${esc(project.path)}</p>
         <div class="meta">
-          <span title="${project.loc == null ? '' : say('{a} in git · {b} not in git', { a: fmt(project.locTracked || 0), b: fmt(project.locIgnored || 0) })}"><b>${project.loc == null ? '…' : fmt(project.loc)}</b> ${say('lines')}${project.locIgnored ? ` <i class="ign">${say('({a} not in git)', { a: fmt(project.locIgnored) })}</i>` : ''}</span>
+          ${project.readOnly && project.loc == null ? '' : `<span title="${project.loc == null ? '' : say('{a} in git · {b} not in git', { a: fmt(project.locTracked || 0), b: fmt(project.locIgnored || 0) })}"><b>${project.loc == null ? '…' : fmt(project.loc)}</b> ${say('lines')}${project.locIgnored ? ` <i class="ign">${say('({a} not in git)', { a: fmt(project.locIgnored) })}</i>` : ''}</span>`}
           <span>${tn(project.agents.length, '<b>{n}</b> agent', '<b>{n}</b> agents')}</span>
           <span><b>${project.sessions}</b> ${say('sessions (30 d)')}</span>
         </div>
-        <button class="board-btn"><span>${icon('board', { size: 22, stroke: 1.6 })}</span><div><b>${say('Team and board')}</b><small>${COLUMNS.map((c) => `<i style="--k:${c.color}" title="${c.label}">${boardOf(project)[c.id].length}</i>`).join('')}</small></div><kbd>T</kbd></button>
-        ${project.brain ? `<button class="brain-btn"><span>${icon('brain', { size: 22, stroke: 1.6 })}</span><div><b>${say('Go down to the brain')}</b><small>${say('{n} notes · Obsidian graph', { n: fmt(project.brain.notes) })}</small></div><kbd>${icon('down', { size: 12 })}</kbd></button>` : ''}
-        <div class="aheader"><h4>${say('Agents')}</h4><button class="mini" data-act="new">＋ ${say('New agent')}</button></div>
+        <button class="board-btn"><span>${icon('board', { size: 22, stroke: 1.6 })}</span><div><b>${project.readOnly ? say('Session activity') : say('Team and board')}</b><small>${COLUMNS.map((c) => `<i style="--k:${c.color}" title="${c.label}">${boardOf(project)[c.id].length}</i>`).join('')}</small></div><kbd>T</kbd></button>
+        ${project.brain && !project.readOnly ? `<button class="brain-btn"><span>${icon('brain', { size: 22, stroke: 1.6 })}</span><div><b>${say('Go down to the brain')}</b><small>${say('{n} notes · Obsidian graph', { n: fmt(project.brain.notes) })}</small></div><kbd>${icon('down', { size: 12 })}</kbd></button>` : ''}
+        <div class="aheader"><h4>${say('Agents')}</h4>${project.readOnly ? '' : `<button class="mini" data-act="new">＋ ${say('New agent')}</button>`}</div>
         <ul class="agents">
-          ${inCopies(project.agents, (a, b) => ORDER[a.status] - ORDER[b.status] || b.lastActivity - a.lastActivity, (a) => `
-            <li data-agent="${esc(a.id)}" class="${a.status}">
-              <img src="${logo(a.provider)}" alt="">
+          ${inCopies(project.agents, (a, b) => ORDER[a.status] - ORDER[b.status] || b.lastActivity - a.lastActivity, (a) => {
+            const readOnly = readOnlyAgent(a, project);
+            return `<li data-agent="${esc(a.id)}" class="${a.status}">
+              <img src="${logo(a.provider)}" alt="${providerOf(a.provider).name}">
               <div class="ainfo">
                 <div class="atop"><b title="${say('Open its chat')}">${esc(agentName(a.id))}</b><span class="pill ${a.status}">${STATUS_LABEL[a.status]}</span></div>
-                <button class="tagedit" data-act="tag" data-id="${esc(a.id)}" title="${say('Change what it works on')}">${a.tag ? tagChip(a.tag) + icon('edit', { size: 11 }) : `${icon('tag', { size: 11 })} ${say('Add a tag')}`}</button>${accountChip(a.account)}
+                ${readOnly ? readOnlyBadge() : `<button class="tagedit" data-act="tag" data-id="${esc(a.id)}" title="${say('Change what it works on')}">${a.tag ? tagChip(a.tag) + icon('edit', { size: 11 }) : `${icon('tag', { size: 11 })} ${say('Add a tag')}`}</button>`}${accountChip(a.account)}
                 <div class="arow">
-                  <button class="mini" data-act="chat" data-id="${esc(a.id)}" title="${say('Write to it')}">${icon('chat', { size: 13 })} ${say('Talk')}</button>
-                  ${['home', 'idle', 'done'].includes(a.status) ? `<button class="mini call" data-act="call" data-id="${esc(a.id)}" title="${say('Bring it back to its desk')}">${icon('call', { size: 13 })} ${say('Call')}</button>` : ''}
-                  ${['idle', 'done'].includes(a.status) ? `<button class="mini home" data-act="home" data-id="${esc(a.id)}" title="${say('Send it home (it comes back when you write to it or call it)')}">${icon('home', { size: 13 })} ${say('Go home')}</button>` : ''}
+                  <button class="mini" data-act="chat" data-id="${esc(a.id)}" title="${readOnly ? say('View session history') : say('Write to it')}">${icon('chat', { size: 13 })} ${readOnly ? say('View history') : say('Talk')}</button>
+                  ${!readOnly && ['home', 'idle', 'done'].includes(a.status) ? `<button class="mini call" data-act="call" data-id="${esc(a.id)}" title="${say('Bring it back to its desk')}">${icon('call', { size: 13 })} ${say('Call')}</button>` : ''}
+                  ${!readOnly && ['idle', 'done'].includes(a.status) ? `<button class="mini home" data-act="home" data-id="${esc(a.id)}" title="${say('Send it home (it comes back when you write to it or call it)')}">${icon('home', { size: 13 })} ${say('Go home')}</button>` : ''}
                 </div>
                 <div class="atitle">${esc(a.title || a.prompt || say('Untitled'))}</div>
                 <div class="aact">${esc(['idle', 'done'].includes(a.status) ? where(a.id) || ts(a.activity) : ts(a.activity))}</div>
-                <div class="afoot">${esc(timeAgo(now - a.lastActivity))}${a.branch ? ` · ${esc(a.branch)}` : ''}${a.model ? ` · ${esc(a.model)}` : ''}${a.subagents?.length ? ` · ${tn(a.subagents.length, '{n} subagent', '{n} subagents')}` : ''}</div>
+                <div class="afoot">${readOnly ? providerOf(a.provider).name + ' · ' : ''}${esc(timeAgo(now - a.lastActivity))}${a.branch ? ` · ${esc(a.branch)}` : ''}${a.model ? ` · ${esc(a.model)}` : ''}${a.subagents?.length ? ` · ${tn(a.subagents.length, '{n} subagent', '{n} subagents')}` : ''}</div>
                 ${(a.subagents || []).map((s) => `<div class="sub" data-agent="${esc(a.id + '/' + s.id)}">${icon('screen', { size: 12 })} ${s.nick ? `${esc(s.nick)}: ` : ''}${esc(ts(s.activity))}</div>`).join('')}
               </div>
-            </li>`, 'li') || `<li class="none">${say('Nobody around these days. Create an agent and it will sit at its desk.')}</li>`}
+            </li>`; }, 'li') || `<li class="none">${project.readOnly ? say('No recent sessions.') : say('Nobody around these days. Create an agent and it will sit at its desk.')}</li>`}
         </ul>`, 'zone ' + project.id);
     },
     renderBrain(project, stats, note) {

@@ -32,7 +32,8 @@ Usage: npx rsc-city [--port 4317] [--no-open] [--no-updates] [--office]
   --version    say which version this is
   --where      say, as JSON, the version and the file it runs from
 
-Reads ~/.claude/projects and ~/.codex/sessions. It only writes when you ask it to
+Reads Claude Code, Codex, Antigravity, Hermes and GitHub Copilot CLI sessions.
+Copilot and extra session folders are read-only. It only writes when you ask it to
 (sending a message to an agent, deleting it to the trash in ~/.rsc-city/trash).
 Demo mode without agents: open http://localhost:${PORT}/?demo`);
   process.exit(0);

@@ -17,10 +17,10 @@ import { claudeAccounts } from './accounts.mjs';
 import { ANTIGRAVITY_DIR, conversations, summaryOf, kindOf, callsOf, asClaude, asksYou, requestOf, failedStep } from './antigravity.mjs';
 import { HERMES_DIR, sessionsSince, messagesOf, asHermes } from './hermes.mjs';
 
-const HOME = os.homedir();
-const CLAUDE_DIR = process.env.RSC_CITY_CLAUDE_DIR || path.join(HOME, '.claude', 'projects');
-const CODEX_DIR = process.env.RSC_CITY_CODEX_DIR || path.join(HOME, '.codex', 'sessions');
+import { claudeDirs, codexDirs, selectLogs, homeName, localCwd } from './sources.mjs';
+import { scanCopilot, COPILOT_DIR } from './copilot.mjs';
 
+const HOME = os.homedir();
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
@@ -35,7 +35,7 @@ export const RULES = {
 };
 
 const IGNORED_PREFIXES = ['/private/tmp', '/tmp', '/private/var', '/var/folders',
-  path.join(HOME, '.claude'), path.join(HOME, '.codex'), ANTIGRAVITY_DIR, HERMES_DIR];
+  path.join(HOME, '.claude'), path.join(HOME, '.codex'), ANTIGRAVITY_DIR, COPILOT_DIR, HERMES_DIR].filter(Boolean);
 
 // ---------- file helpers ----------
 
@@ -99,7 +99,7 @@ function asOpened(cwd, main) {
 }
 // url: the address of its repository, if the session says it
 export function projectRoot(cwd, url) {
-  if (!cwd) return null;
+  if (!cwd || !path.isAbsolute(cwd) || cwd === path.dirname(cwd)) return null;
   if (rootCache.has(cwd)) return rootCache.get(cwd);
   const own = copyOf(cwd)?.main; // a working copy, wherever it is, belongs to its repository
   if (own) return keepRoot(cwd, asOpened(cwd, own));
@@ -121,11 +121,18 @@ export function projectRoot(cwd, url) {
 
 // the working copy it is in, if it is not the main one
 const lastCopy = new Map(); // session → the copy it was in
-const copyFor = (id, entries, cwd, url) => { const root = projectRoot(cwd, url), c = root ? workingCopy(entries, cwd, root, lastCopy.get(id)) : null; lastCopy.set(id, c?.id || ''); return c; };
+function copyFor(id, entries, cwd, url) {
+  if (cwd === HOME) return null;
+  const root = projectRoot(cwd, url);
+  const copy = root ? workingCopy(entries, cwd, root, lastCopy.get(id)) : null;
+  lastCopy.set(id, copy?.id || '');
+  return copy;
+}
 
 function ignoredCwd(cwd) {
   if (!cwd) return true;
-  if (cwd === HOME || cwd === '/') return true;
+  if (cwd === HOME) return !homeName;
+  if (cwd === path.dirname(cwd)) return true;
   return IGNORED_PREFIXES.some((p) => cwd.startsWith(p));
 }
 
@@ -263,12 +270,17 @@ function claudeState(entries) {
   return { title, prompt, cwd, branch, model, status, activity, pending, said };
 }
 
+// A general session belongs to Home throughout the conversation when opted in.
+const sessionCwd = (first, current) => homeName && localCwd(first) === HOME ? HOME : localCwd(current || first);
+const foreign = (cwd) => process.platform !== 'win32' && typeof cwd === 'string' && !path.isAbsolute(cwd);
+
 async function scanClaude(now, fileCache) {
   const sessions = [];
   const projectsActivity = [];
-  for (const dir of await safeReaddir(CLAUDE_DIR)) {
+  const chosen = new Map();
+  for (const source of claudeDirs) for (const dir of await safeReaddir(source)) {
     if (!dir.isDirectory()) continue;
-    const full = path.join(CLAUDE_DIR, dir.name);
+    const full = path.join(source, dir.name);
     for (const f of await safeReaddir(full)) {
       if (!f.isFile() || !f.name.endsWith('.jsonl')) continue;
       const file = path.join(full, f.name);
@@ -276,17 +288,25 @@ async function scanClaude(now, fileCache) {
       if (!st || now - st.mtimeMs > RULES.importanceWindowMs) continue;
       let cached = fileCache.get(file);
       if (!cached) {
-        const head = await readHead(file);
+        const head = await readHead(file).catch(() => null);
+        if (!head) continue;
         const cwd = head.find((e) => e.cwd)?.cwd || '';
         const firstTs = Date.parse(head.find((e) => e.timestamp)?.timestamp || '') || st.birthtimeMs;
         cached = { cwd, firstTs, fromApp: head.find((e) => e.entrypoint)?.entrypoint === 'claude-desktop' };
         fileCache.set(file, cached);
       }
       const sessionId = f.name.replace(/\.jsonl$/, '');
-      projectsActivity.push({ cwd: cached.cwd, bytes: st.size, firstTs: cached.firstTs, lastTs: st.mtimeMs });
-      if (now - st.mtimeMs > RULES.showWindowMs) continue;
-      const tail = await readTail(file), s = claudeState(tail);
-      const cwd = s.cwd || cached.cwd;
+      if (chosen.has(sessionId)) continue;
+      const visible = now - st.mtimeMs <= RULES.showWindowMs;
+      const tail = visible ? await readTail(file).catch(() => null) : [];
+      if (!tail) continue;
+      const observed = source !== claudeDirs[0] || foreign(cached.cwd);
+      chosen.set(sessionId, { file, readOnly: observed || localCwd(cached.cwd) === HOME });
+      projectsActivity.push({ cwd: cached.cwd, url: cached.url, readOnly: observed, bytes: st.size, firstTs: cached.firstTs, lastTs: st.mtimeMs });
+      if (!visible) continue;
+      const s = claudeState(tail);
+      const cwd = sessionCwd(cached.cwd, s.cwd);
+      const readOnly = observed || cwd === HOME || foreign(s.cwd);
       const subagents = [];
       const subdir = path.join(full, sessionId, 'subagents');
       for (const sf of await safeReaddir(subdir)) {
@@ -294,7 +314,7 @@ async function scanClaude(now, fileCache) {
         const sfile = path.join(subdir, sf.name);
         const sst = await safeStat(sfile);
         if (!sst || now - sst.mtimeMs > RULES.subagentLiveMs) continue;
-        const ss = claudeState(await readTail(sfile, 96 * 1024));
+        const ss = claudeState(await readTail(sfile, 96 * 1024).catch(() => []));
         if (ss.status !== 'working') continue;
         subagents.push({ id: sf.name.replace(/\.jsonl$/, ''), activity: ss.activity, lastActivity: sst.mtimeMs });
       }
@@ -308,13 +328,13 @@ async function scanClaude(now, fileCache) {
         }
       }
       sessions.push({
-        id: sessionId, provider: 'claude', cwd, title: s.title, prompt: clip(s.prompt, 120),
+        id: sessionId, provider: 'claude', cwd, readOnly, title: s.title, prompt: clip(s.prompt, 120),
         branch: s.branch, copy: copyFor(sessionId, tail, cwd), model: s.model, rawStatus, activity, said: s.said, pending: s.pending || subagents.length > 0,
-        startedAt: cached.firstTs, lastActivity: Math.max(st.mtimeMs, subLast), ownActivity: st.mtimeMs, subagents, fromApp: cached.fromApp,
+        startedAt: cached.firstTs, lastActivity: Math.max(st.mtimeMs, subLast), ownActivity: st.mtimeMs, subagents, fromApp: cached.fromApp || observed,
       });
     }
   }
-  return { sessions, projectsActivity };
+  return { sessions, projectsActivity, chosen };
 }
 
 // ---------- Codex ----------
@@ -373,12 +393,12 @@ function codexState(entries) {
   return { status, activity, cwd, model, title, pending, said, asks }; // asks: the order it wants to run outside its sandbox
 }
 
-async function listCodexFiles(now) {
+async function listCodexFiles(now, source) {
   const files = [];
   const days = Math.ceil(RULES.importanceWindowMs / DAY) + 1;
   for (let d = 0; d <= days; d++) {
     const dt = new Date(now - d * DAY);
-    const dir = path.join(CODEX_DIR, String(dt.getFullYear()),
+    const dir = path.join(source, String(dt.getFullYear()),
       String(dt.getMonth() + 1).padStart(2, '0'), String(dt.getDate()).padStart(2, '0'));
     for (const f of await safeReaddir(dir)) {
       if (f.isFile() && f.name.endsWith('.jsonl')) files.push(path.join(dir, f.name));
@@ -424,19 +444,29 @@ async function scanCodex(now, fileCache) {
   const subs = [];
   const sessions = [];
   const projectsActivity = [];
-  for (const file of await listCodexFiles(now)) {
+  const chosen = new Map();
+  for (const source of codexDirs) for (const file of await listCodexFiles(now, source)) {
     const st = await safeStat(file);
     if (!st || now - st.mtimeMs > RULES.importanceWindowMs) continue;
     let cached = fileCache.get(file);
     if (!cached) {
-      const meta = await codexMeta(file);
+      const meta = await codexMeta(file).catch(() => null);
+      if (!meta) continue;
       cached = { cwd: meta.cwd || '', firstTs: Date.parse(meta.timestamp || '') || st.birthtimeMs, id: meta.id, parent: meta.parent, nick: meta.nick, title: meta.title, url: meta.url };
       fileCache.set(file, cached);
     }
-    projectsActivity.push({ cwd: cached.cwd, url: cached.url, bytes: st.size, firstTs: cached.firstTs, lastTs: st.mtimeMs });
-    if (now - st.mtimeMs > RULES.showWindowMs) continue;
-    const tail = await readTail(file), s = codexState(tail);
     const id = cached.id || path.basename(file, '.jsonl').slice(-36);
+    if (typeof id !== 'string' || chosen.has(id)) continue;
+    const visible = now - st.mtimeMs <= RULES.showWindowMs;
+    const tail = visible ? await readTail(file).catch(() => null) : [];
+    if (!tail) continue;
+    const observed = source !== codexDirs[0] || foreign(cached.cwd);
+    chosen.set(id, { file, readOnly: observed || localCwd(cached.cwd) === HOME });
+    projectsActivity.push({ cwd: cached.cwd, url: cached.url, readOnly: observed, bytes: st.size, firstTs: cached.firstTs, lastTs: st.mtimeMs });
+    if (!visible) continue;
+    const s = codexState(tail);
+    const cwd = sessionCwd(cached.cwd, s.cwd);
+    const readOnly = observed || cwd === HOME || foreign(s.cwd);
     if (cached.parent) {
       // subagent: not one more agent, but a screen on its parent's desk
       if (now - st.mtimeMs <= RULES.subagentLiveMs && s.status === 'working') subs.push({ parent: cached.parent, id, nick: cached.nick || '', activity: s.activity, lastActivity: st.mtimeMs });
@@ -444,13 +474,13 @@ async function scanCodex(now, fileCache) {
     }
     const title = s.title || cached.title;
     sessions.push({
-      id, provider: 'codex', cwd: s.cwd || cached.cwd, url: cached.url,
-      title, prompt: title, branch: '', copy: copyFor(id, tail, s.cwd || cached.cwd, cached.url), model: s.model, rawStatus: s.status, pending: s.pending, asks: s.asks, file,
+      id, provider: 'codex', cwd, readOnly, url: cached.url,
+      title, prompt: title, branch: '', copy: copyFor(id, tail, cwd, cached.url), model: s.model, rawStatus: s.status, pending: s.pending, asks: s.asks, file,
       activity: s.activity, said: s.said, startedAt: cached.firstTs, lastActivity: st.mtimeMs, subagents: [],
     });
   }
   joinSubs(sessions, subs);
-  return { sessions, projectsActivity };
+  return { sessions, projectsActivity, chosen };
 }
 // if one of its subagents works, so does the agent
 function joinSubs(sessions, subs) {
@@ -650,24 +680,32 @@ export const knownProject = (p) => lastProjects.has(p);
 export async function collect() {
   const now = Date.now();
   const none = { sessions: [], projectsActivity: [] };
-  const [c, x, g, accounts, h] = await Promise.all([scanClaude(now, fileCache), scanCodex(now, fileCache), scanAgy(now, fileCache).catch(() => none), claudeAccounts(), scanHermes(now).catch(() => none)]);
+  const [accounts, ...sources] = await Promise.all([
+    claudeAccounts(),
+    scanClaude(now, fileCache), scanCodex(now, fileCache), scanAgy(now, fileCache).catch(() => none),
+    scanHermes(now).catch(() => none),
+    scanCopilot(now, fileCache, { readHead, readTail, rules: RULES }).catch(() => none),
+  ]);
   const projects = new Map();
-  const touch = (cwd, url) => {
+  const touch = (value, url) => {
+    const cwd = localCwd(value);
     if (ignoredCwd(cwd)) return null;
-    const root = projectRoot(cwd, url);
+    const root = cwd === HOME ? HOME : projectRoot(cwd, url);
     if (!root || ignoredCwd(root)) return null;
     if (!projects.has(root)) {
-      projects.set(root, { id: root, name: nameOf(root), folder: path.basename(root), path: root, bytes: 0, sessions: 0, lastActivity: 0, agents: [] });
+      projects.set(root, { id: root, name: root === HOME ? homeName : nameOf(root), folder: path.basename(root), path: root, bytes: 0, sessions: 0, lastActivity: 0, agents: [] });
     }
     return projects.get(root);
   };
-  for (const a of [...c.projectsActivity, ...x.projectsActivity, ...g.projectsActivity, ...h.projectsActivity]) {
+  const localProjects = new Set();
+  for (const a of sources.flatMap((s) => s.projectsActivity)) {
     const p = touch(a.cwd, a.url);
     if (!p) continue;
+    if (!a.readOnly) localProjects.add(p.path);
     p.bytes += a.bytes; p.sessions += 1; p.lastActivity = Math.max(p.lastActivity, a.lastTs);
   }
-  const sessions = [...c.sessions, ...x.sessions, ...g.sessions, ...h.sessions];
-  markWaiting(sessions, now, (s) => finalStatus(s.rawStatus, now - s.lastActivity, s.pending) === 'working');
+  const sessions = sources.flatMap((s) => s.sessions);
+  markWaiting(sessions.filter((s) => !s.readOnly), now, (s) => finalStatus(s.rawStatus, now - s.lastActivity, s.pending) === 'working');
   for (const { file, asks, fromApp, url, ...s } of sessions) {
     if (isHidden(s.id)) continue; // deleted, or replaced when the context was cleared
     const p = touch(s.cwd, url);
@@ -675,16 +713,17 @@ export async function collect() {
     const age = now - s.lastActivity;
     const account = s.provider === 'claude' && accounts.of(s.id, fromApp);
     if (account) s.account = account;
-    p.agents.push({ ...s, branch: s.copy?.branch || s.branch, tag: tagOf(s.id), project: p.id, status: finalStatus(s.rawStatus, age, s.pending), idleMs: age });
+    p.agents.push({ ...s, readOnly: !!s.readOnly || p.path === HOME, branch: s.copy?.branch || s.branch, tag: tagOf(s.id), project: p.id, status: finalStatus(s.rawStatus, age, s.pending), idleMs: age });
   }
   const list = [...projects.values()].map((p) => {
-    p.commits = commitsLast30d(p.path);
-    const code = linesOfCode(p.path);
+    p.readOnly = p.path === HOME || (!localProjects.has(p.path) && p.agents.every((a) => a.readOnly));
+    p.commits = p.readOnly ? 0 : commitsLast30d(p.path);
+    const code = p.readOnly ? { loc: null, files: 0 } : linesOfCode(p.path);
     p.loc = code.loc; // null while it is being counted for the first time
     p.locTracked = code.tracked;
     p.locIgnored = code.ignored;
     p.codeFiles = code.files;
-    p.brain = brainSummary(p.path); // null if it is not an RSC project
+    p.brain = p.readOnly ? null : brainSummary(p.path); // null if it is not an RSC project
     p.score = (p.loc || 0) + p.sessions;
     p.agents.sort((a, b) => a.startedAt - b.startedAt);
     delete p.bytes;
@@ -692,6 +731,10 @@ export async function collect() {
   }).sort((a, b) => b.score - a.score || b.sessions - a.sessions);
   // size from 1 to 5 for the list (log scale: 0.5k → 1 · 64k → 4 · 500k → 5). src/hq/layout.js works out the zone
   for (const p of list) p.tier = p.loc ? Math.max(1, Math.min(5, Math.ceil((Math.log2(p.loc / 500) + 1) / 2.4))) : 1;
-  lastProjects = new Set(list.map((p) => p.path));
+  // Publish only after every source has finished. A partial scan must not
+  // change which account is used for a still-visible session.
+  selectLogs('claude', sources[0].chosen);
+  selectLogs('codex', sources[1].chosen);
+  lastProjects = new Set(list.filter((p) => !p.readOnly).map((p) => p.path));
   return { now, rules: RULES, projects: list.slice(0, 24), ...(accounts.list.length ? { accounts: accounts.list } : {}) };
 }

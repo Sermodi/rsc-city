@@ -7,6 +7,7 @@ import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { cleanEnv, LAUNCHED } from './env.mjs';
 import { describeTool, describeAgy } from './collect.mjs';
+import { selectedLog, claudeDirs, codexDirs } from './sources.mjs';
 import { sessionFile, forgetFile } from './history.mjs';
 import { ANTIGRAVITY_DIR, findAgy, signIn } from './antigravity.mjs';
 import { HERMES_DIR } from './hermes.mjs';
@@ -165,6 +166,11 @@ export function stopAll() { for (const child of new Set(running.values())) child
 
 export function send({ provider, id, cwd, text, model, mode, fresh, fork, rid, tag, files = [] }, write, end) {
   if (!cwd || !fs.existsSync(cwd)) { write({ type: 'error', text: "I can't find the agent's folder." }); return end(); }
+  if (provider === 'copilot' || selectedLog(provider, id)?.readOnly) {
+    write({ type: 'error', text: 'Read-only session' });
+    write({ type: 'end', code: 1, sessionId: null });
+    return end();
+  }
   // for now the city only reads its database: it is watched, not written to (its own program could take a message: hermes chat --resume)
   if (provider === 'hermes') { write({ type: 'error', text: 'Hermes agents can only be watched for now' }); write({ type: 'end', code: 1, sessionId: null }); return end(); }
   let cmd, args, input = text;
@@ -321,8 +327,12 @@ function translate(provider, e) {
 // ---------- delete (to the trash, recoverable) ----------
 export async function remove(provider, id) {
   const file = provider === 'antigravity' || provider === 'hermes' ? null : await sessionFile(provider, id); // those logs belong to an app that is open: the agent leaves the city and nothing else
+  const selected = selectedLog(provider, id);
+  if (provider === 'copilot' || selected?.readOnly) throw new Error('Read-only session');
   let moved = null;
   if (file) {
+    const primary = provider === 'claude' ? claudeDirs[0] : codexDirs[0];
+    if (!file.startsWith(primary + path.sep) || (selected && selected.file !== file)) throw new Error('Read-only session');
     const dest = path.join(TRASH_DIR, provider, path.basename(file));
     await fsp.mkdir(path.dirname(dest), { recursive: true });
     await fsp.rename(file, dest).catch(async () => { await fsp.copyFile(file, dest); await fsp.unlink(file); });

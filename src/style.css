@@ -685,7 +685,7 @@ body.playing .areas, body.inside .areas { display: none; }
 .badd { margin-bottom: 10px; } .badd div { display: flex; gap: 6px; margin-top: 6px; } .badd input { min-width: 0; padding: 5px 9px; font-size: 12px; }
 .board .mini { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .board .mini.ok { background: var(--cyan) !important; color: #04121a !important; border-color: transparent; }
 .empty { color: var(--muted); font-size: 12px; text-align: center; margin: 14px 0; }
-.dragging .team li[data-agent] { border-style: dashed; position: relative; } .dragging .team li[data-agent]::after { content: 'A su cola'; position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 7px; background: #f59e0b; color: #1a1002; font-size: 11px; font-weight: 700; } .dragging .team li.free::after { content: 'Empieza ya'; background: var(--cyan); color: #04121a; }
+.dragging .team li[data-agent]:not(.observed) { border-style: dashed; position: relative; } .dragging .team li[data-agent]:not(.observed)::after { content: 'A su cola'; position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 7px; background: #f59e0b; color: #1a1002; font-size: 11px; font-weight: 700; } .dragging .team li.free::after { content: 'Empieza ya'; background: var(--cyan); color: #04121a; }
 .team .wait, .bcard .q { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 12px; color: #fbbf24; } .team .wait { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .team .wait svg { vertical-align: -2px; } .bcard .q svg { flex: none; } .bcard .q { font-weight: 600; } .over { background: rgba(56, 225, 255, .18) !important; border-color: var(--cyan) !important; }
 .bpick { max-height: 420px; overflow: auto; } .bpick button { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--ink); font: 13px inherit; font-family: inherit; text-align: left; padding: 7px 8px; border-radius: 9px; cursor: pointer; } .bpick button:hover, .bpick button:focus-visible { background: rgba(56, 225, 255, .14); outline: none; }
 .bpick img { width: 22px; height: 22px; border-radius: 6px; background: #fff; padding: 2px; } .bpick small { margin-left: auto; color: var(--muted); font-size: 11px; } .bpick p { margin: 8px 8px 0; font-size: 11px; color: var(--muted); }
@@ -761,7 +761,7 @@ body.playing #ui > .styles { opacity: 1; pointer-events: auto; top: 70px; right:
   .agent .cin { gap: 5px; }
   .agent .cin textarea { min-width: 0; padding: 9px; font-size: 16px; }
   .agent .cin button { width: 44px; height: 44px; }
-  .agent.details-open .chat { display: none; }
+  .agent.details-open:not(.observed) .chat { display: none; }
   .agent.details-open .caps { display: flex; flex: 1; overflow-wrap: anywhere; }
   .agent.details-open .mhead { display: flex; flex-wrap: wrap; max-height: 48%; overflow-y: auto; }
   .agent.details-open .mtitle { flex-basis: 100%; }
@@ -783,4 +783,20 @@ body.playing #ui > .styles { opacity: 1; pointer-events: auto; top: 70px; right:
 /* Keep status colours and finite transitions when the city is just being watched. */
 body.resting :is(.live, .btag.alert, .alabel.working i, .alabel.help b, .tpill .spin, .tpill .t, .tpill .dots b, .msg.unread .spin, .sline .spin, .smore .spin, .sbody .spin) {
   animation-play-state: paused;
+}
+
+/* Observed sessions use the full panel for their live history. */
+.read-only { display: inline-flex; align-items: center; gap: 4px; width: max-content; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: #bfceed; font: 600 11px/1.4 var(--sans, system-ui); letter-spacing: 0; white-space: nowrap; vertical-align: middle; }
+.modal.board.observed { width: min(820px, calc(100vw - 32px)); }
+.observed .mbody, .observed .bbody { grid-template-columns: minmax(0, 1fr); }
+.observed .chat, .observed .team { min-width: 0; border-right: 0; }
+.observed .mname, .observed .team p:first-child { flex-wrap: wrap; }
+.observed .team ul { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+@media (max-width: 600px) {
+  .modal.board.observed { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
+  .observed .mhead { gap: 8px; padding: 12px; }
+  .observed .mlogo { width: 32px; height: 32px; }
+  .observed .mname { font-size: 18px; gap: 5px; }
+  .observed .msgs { padding: 12px; }
+  .observed .msg { max-width: 95%; }
 }

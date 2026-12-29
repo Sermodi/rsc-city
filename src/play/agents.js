@@ -7,6 +7,7 @@ export function createPlayAgents({ getAgents, onKilled }) {
   let busy = false, rest = 0;
 
   function kill(a) {
+    if (a.readOnly) return false;
     if (falling.some((f) => f.agent.id === a.id) || asking.some((x) => x.id === a.id) || a.person.dead) return false;
     a.person.setAir(false);
     a.person.path = null;

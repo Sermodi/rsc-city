@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream';
+import { selectedLog } from './sources.mjs';
 import { collect, knownProject } from './collect.mjs';
 import { brainGraph, noteDetail } from './brain.mjs';
 import { TOKEN, hiddenList, setTag, setName } from './state.mjs';
@@ -79,14 +80,21 @@ function withTasks(state) {
   if (closed) return state; // this read was on its way when a new version took over: its queues are not ours any more
   for (const p of state.projects) for (const a of p.agents) if (a.provider === 'antigravity' || a.provider === 'hermes') sawModel(a.provider, a.model);
   joinBoards((folder) => copyOf(folder)?.main);
-  for (const p of state.projects) { p.agents.forEach(markStopped); settleTasks(p.path, p.agents); runQueues(p.path, p.agents, pushTasks); p.tasks = tasksOf(p.path); }
+  for (const p of state.projects) {
+    if (p.readOnly) { p.tasks = []; continue; }
+    const local = p.agents.filter((a) => !a.readOnly);
+    local.forEach(markStopped);
+    settleTasks(p.path, local);
+    runQueues(p.path, local, pushTasks);
+    p.tasks = tasksOf(p.path);
+  }
   state.version = version; // the page reloads if it belongs to another one
   return state;
 }
 // after touching the board: it shows at once, without waiting for the next read
 function pushTasks() {
   if (!last) return;
-  for (const p of last.projects) p.tasks = tasksOf(p.path);
+  for (const p of last.projects) p.tasks = p.readOnly ? [] : tasksOf(p.path);
   const data = `data: ${JSON.stringify(last)}\n\n`;
   for (const res of clients) res.write(data);
 }
@@ -181,6 +189,16 @@ export async function handleApi(req, res) {
     const q = (k) => url.searchParams.get(k) || '';
     const isPost = req.method === 'POST';
     const data = isPost ? await body(req) : {};
+    // Check before providerOf can fall back to a local CLI, and before id-only
+    // actions (stop) or the new-session fallback can act on a foreign session.
+    if (isPost && (url.pathname.startsWith('/api/agent/') || url.pathname === '/api/task')) {
+      const id = url.pathname === '/api/task' ? data.agentId : data.id;
+      const observed = id && last.projects.some((p) => p.agents.some((a) => a.readOnly && a.id === id));
+      if (observed || selectedLog(data.provider, id)?.readOnly || data.provider === 'copilot' || last.projects.some((p) => p.readOnly && p.path === data.project)) {
+        json(res, 403, { error: 'Read-only session' });
+        return true;
+      }
+    }
 
     if (url.pathname === '/api/note') {
       const project = q('project');
@@ -195,6 +213,11 @@ export async function handleApi(req, res) {
       // how it is now, whoever is moving it: you from here, or you from its window
       const stamp = await stampOf(agent.provider, agent.id);
       const letters = lettersOf(agent.id), same = !!q('live') && q('stamp') === stamp, h = same ? {} : await history(agent.provider, agent.id);
+      if (agent.readOnly) {
+        json(res, 200, { ...h, stamp, readOnly: true, status: agent.status, activity: agent.activity,
+          cwd: agent.cwd, project: project.path, running: false, way: '', letters: [], skills: [], mcps: [], models: [], modes: [] });
+        return true;
+      }
       const way = await wayTo(agent.provider, agent.id, 10_000);
       const now = { stamp, running: isRunning(agent.id), way, inbox: way === 'deaf' && hasInbox(), old: (way === 'inbox' || way === 'deaf') && oldInbox(), letters: same ? letters : lettersOf(agent.id, h.messages), status: agent.status, activity: agent.activity, asks: isWaiting(agent.id) || (agent.provider === 'antigravity' && agent.status === 'help' && /^Needs your permission/.test(agent.activity)), ...lack(agent.provider) };
       if (q('live')) { json(res, 200, { ...now, ...(same ? {} : h) }); return true; }
@@ -214,6 +237,7 @@ export async function handleApi(req, res) {
     }
     if (url.pathname === '/api/project/caps' && !isPost) {
       const project = q('project');
+      if (q('provider') === 'copilot') { json(res, 403, { error: 'Read-only session' }); return true; }
       const provider = providerOf(q('provider'));
       if (!knownProject(project)) { json(res, 404, { error: 'Unknown project' }); return true; }
       json(res, 200, { messages: [], meta: {}, ...lack(provider), ...(await capabilities(provider, project, null)), models: MODELS[provider], modes: MODES[provider], cwd: project, project });
@@ -289,7 +313,13 @@ export async function handleApi(req, res) {
       const found = findAgent(data.provider, data.id);
       if (!found) { json(res, 404, { error: 'Agent not found' }); return true; }
       stop(data.id);
-      const moved = await remove(data.provider, data.id);
+      let moved;
+      try { moved = await remove(data.provider, data.id); }
+      catch (err) {
+        if (err.message !== 'Read-only session') throw err;
+        json(res, 403, { error: err.message });
+        return true;
+      }
       json(res, 200, { ok: true, trash: moved?.to || null });
       refresh();
       return true;

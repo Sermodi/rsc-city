@@ -1,3 +1,4 @@
+import { readOnlyAgent } from './providers.js';
 import { icon as ico } from './icons.js';
 import { padName } from './fly/names.js';
 import * as THREE from 'three';
@@ -27,7 +28,6 @@ import { accountShown, fromAnother, hidesNew, inAccount, mayWrite, seeAccounts, 
 import { startDemo, held as demoHeld } from './demo.js';
 import { createPlay } from './play.js';
 import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api, wayOf } from './modals.js';
-import { watchOnly } from './providers.js';
 import { gatherResources, disposeResources } from './gpu.js';
 import { createWhip } from './whip.js';
 import { createKill } from './kill.js';
@@ -284,6 +284,7 @@ function applyOverrides(state) {
       ...named(p),
       tasks: p.tasks?.filter((t) => !t.agentId || inAccount(p.agents.find((a) => a.id === t.agentId) || {})),
       agents: p.agents.filter((a) => !deleted.has(a.id) && inAccount(a)).map((a) => {
+        if (readOnlyAgent(a, p)) return { ...a, readOnly: true };
         if (tagsNow.has(a.id)) a = { ...a, tag: tagsNow.get(a.id) };
         if (talking.has(a.id)) return { ...a, status: 'working', activity: say('Talking to you'), idleMs: 0 };
         if ((whipped.get(a.id) || 0) > now && a.status !== 'working') return { ...a, status: 'working', activity: say('Back to work after the whip'), idleMs: 0 };
@@ -312,6 +313,11 @@ function findAgent(id) {
   return null;
 }
 
+function writableAgent(id) {
+  const found = findAgent(id);
+  return found && !found.agent.readOnly ? found : null;
+}
+
 function openAgent(id) {
   const f = findAgent(id);
   if (!f) return;
@@ -325,7 +331,7 @@ function openAgent(id) {
     onTag: (aid, anchor, done) => editTag(aid, anchor, done),
     onDeleted: (aid, trash) => {
       deleted.add(aid);
-      ui.toast(`${say('{name} deleted', { name: agentName(aid) })}${trash ? ` ${say('· it is in ~/.rsc-city/trash')}` : ''}`, 'done');
+      ui.toast(f.agent.provider === 'hermes' ? say('Session hidden') : `${say('{name} deleted', { name: agentName(aid) })}${trash ? ` ${say('· it is in ~/.rsc-city/trash')}` : ''}`, 'done');
       refreshView();
     },
   });
@@ -354,12 +360,12 @@ function paintBoards(projects) {
 // what it does: kept on the server (in the demo, only while the page lasts)
 function editTag(id, anchor, done) {
   const f = findAgent(id);
-  if (!f) return;
+  if (!f || f.agent.readOnly) return;
   openTagEditor(anchor, {
     name: agentName(f.agent.id), value: f.agent.tag || '',
     onSave: async (tag) => {
       const old = f.agent.tag || '';
-      if (tag === old) return;
+      if (tag === old || !writableAgent(id)) return;
       tagsNow.set(f.agent.id, tag);
       refreshView(); done?.(tag);
       if (DEMO) return;
@@ -372,7 +378,7 @@ function editTag(id, anchor, done) {
 // what a project is called: kept on the server too. The sign of its zone is drawn when the HQ is built
 function editName(id, anchor) {
   const p = lastState?.projects.find((x) => x.id === id);
-  if (!p) return;
+  if (!p || p.readOnly) return;
   const folder = p.folder || p.path.split(/[\\/]/).pop();
   const show = (name) => { namesNow.set(id, name); lastState = applyOverrides(lastRaw); reconcile({ ...lastState, filterChanged: true }, false); };
   openNameEditor(anchor, {
@@ -398,10 +404,10 @@ const WHIP_TEXT = () => localStorage.getItem('rsc-whip-text') || say('Go on with
 async function whipAgent(id, { from = null, asked = false } = {}) {
   const f = findAgent(id);
   const rec = crew.people.get(String(id).split('/')[0]);
-  if (!f || !rec) return;
+  if (!f || !rec || !whip) return;
   const { agent, project } = f;
   const name = agentName(agent.id);
-  if (watchOnly(agent.provider)) { ui.toast(say('{name} can only be watched for now', { name }), 'help'); return; } // the whip never fakes work on an agent the city only watches
+  if (readOnlyAgent(agent, project)) { ui.toast(say('{name} can only be watched for now', { name }), 'help'); return; } // the whip never fakes work on an agent the city only watches
   if (agent.status === 'working' || talking.has(agent.id)) {
     whip.lash(rec.person, { from, text: say('Already at it!'), onCrack: () => rec.person.playOnce?.('hit', { upper: true }) });
     ui.toast(say('{name} is already working: no need', { name }), 'done');
@@ -421,6 +427,7 @@ async function whipAgent(id, { from = null, asked = false } = {}) {
     from,
     text: say('CRACK!'),
     onCrack: () => {
+      if (!writableAgent(id)) return;
       rec.person.playOnce?.('hit', { upper: true });
       whipped.set(agent.id, Date.now() + (DEMO ? 25_000 : 45_000));
       refreshView();
@@ -430,9 +437,9 @@ async function whipAgent(id, { from = null, asked = false } = {}) {
   });
 }
 async function killAgent(id) {
-  const f = findAgent(id);
+  const f = writableAgent(id);
   const rec = crew.people.get(String(id).split('/')[0]);
-  if (!f || !rec || killing.has(rec.id) || rec.person.dead) return;
+  if (!f || !rec || !kill || killing.has(rec.id) || rec.person.dead) return;
   const { agent } = f;
   killing.add(rec.id);
   kill.shoot(rec.person);
@@ -452,6 +459,7 @@ async function killAgent(id) {
 
 // the "are you sure?" window and, if you say yes, the real deletion. Returns whether it is gone
 async function confirmDelete(agent) {
+  if (!writableAgent(agent.id)) return false;
   const name = agentName(agent.id);
   const yes = await kill.confirmKill({ name, prompt: agent.prompt || agent.title || '', working: agent.status === 'working' });
   if (!yes) { ui.toast(say('{name} is back from the dead', { name }), 'done'); return false; }
@@ -459,6 +467,7 @@ async function confirmDelete(agent) {
 }
 // you have already said yes. Returns whether it is gone
 async function deleteAgent(agent) {
+  if (!writableAgent(agent.id)) return false;
   const name = agentName(agent.id);
   try {
     let trash = null;
@@ -478,7 +487,7 @@ function playAgents() {
   for (const rec of crew?.people.values() || []) {
     const a = rec.agent;
     if (!rec.person.root.visible || rec.person.dead || deleted.has(a.id) || killing.has(a.id)) continue;
-    out.push({ id: a.id, provider: a.provider || 'claude', name: agentName(a.id), prompt: a.prompt, title: a.title, status: a.status, person: rec.person });
+    out.push({ id: a.id, readOnly: !!a.readOnly, provider: a.provider || 'claude', name: agentName(a.id), prompt: a.prompt, title: a.title, status: a.status, person: rec.person });
   }
   return out;
 }
@@ -512,6 +521,7 @@ async function sendWhip(agent, project) {
 }
 
 function newAgent(project) {
+  if (project.readOnly) return;
   openAgentModal(null, project, {
     demo: DEMO, toast: (t, k) => ui.toast(t, k), onStarted,
     // until the server reads the new session, the tag is already set
@@ -520,7 +530,7 @@ function newAgent(project) {
 }
 
 function sendHome(id) {
-  const f = findAgent(id);
+  const f = writableAgent(id);
   if (!f || !['idle', 'done'].includes(f.agent.status)) return;
   sentHome.add(f.agent.id); saveSentHome();
   ui.toast(say('{name} is going home', { name: agentName(f.agent.id) }), 'done');
@@ -528,7 +538,7 @@ function sendHome(id) {
 }
 
 function summon(id, andOpen) {
-  const f = findAgent(id);
+  const f = writableAgent(id);
   if (!f) return;
   if (sentHome.delete(f.agent.id)) saveSentHome();
   summoned.set(f.agent.id, Date.now() + 10 * 60_000);
@@ -928,8 +938,8 @@ addEventListener('keydown', (e) => {
   if ((e.key === 't' || e.key === 'T') && openId && !underground) openBoard(openId);
   if (e.key === 'q' || e.key === 'Q') rotateCamera(-1);
   if (e.key === 'e' || e.key === 'E') rotateCamera(1);
-  if ((e.key === 'l' || e.key === 'L') && !underground) whip?.setOn(!whip.on);
-  if ((e.key === 'k' || e.key === 'K') && !underground) kill?.setOn(!kill.on);
+  if ((e.key === 'l' || e.key === 'L') && whipShown) whip?.setOn(!whip.on);
+  if ((e.key === 'k' || e.key === 'K') && whipShown) kill?.setOn(!kill.on);
 });
 
 // click: people first, then brains, then the zone of the floor
@@ -1067,7 +1077,7 @@ function frame(now = performance.now()) {
   if (!play?.active) backdrop.update(dt, camera.zoom, viewSize / 2, city?.size);
   whip?.update(dt);
   kill?.update(dt);
-  const whipShow = !!hq && !underground && !play?.active;
+  const whipShow = !!hq && !OFFICE && !currentProject()?.readOnly && !underground && !play?.active;
   if (whipShow !== whipShown) { whipShown = whipShow; whip?.shown(whipShow); kill?.shown(whipShow); }
   composer.render();
   labels.render(scene, play?.active ? play.camera : camera);
@@ -1125,7 +1135,7 @@ if (!OFFICE) play = createPlay({
   onBoard: (id) => openBoard(id),
   onWhipAgent: (id, hand) => whipAgent(id, { from: hand }),
   onKillAgent: async (a) => {
-    const f = findAgent(a.id);
+    const f = writableAgent(a.id);
     if (!f || killing.has(a.id)) return false;
     killing.add(a.id);
     const gone = await confirmDelete(f.agent);

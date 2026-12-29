@@ -2,6 +2,14 @@
 // test/i18n.test.mjs checks that no text is missing here and that none is left over.
 export default {
   ui: {
+    'Session hidden': 'Sesión oculta',
+    'Hide session': 'Ocultar sesión',
+    'Read-only': 'Solo lectura',
+    'No recent sessions.': 'No hay sesiones recientes.',
+    'View history': 'Ver historial',
+    'View session history': 'Ver el historial de la sesión',
+    'Session activity': 'Actividad de las sesiones',
+    'Open a session to view its history and tool activity.': 'Abre una sesión para ver su historial y las herramientas que ha usado.',
     // kit.js
     'just now': 'ahora mismo',
     '{m} min ago': 'hace {m} min',
@@ -729,6 +737,7 @@ export default {
 
   // what the server says (server/*.mjs), always in English: ts() recognises it. The most specific goes first.
   server: {
+    'Read-only session': 'Sesión de solo lectura',
     // what an agent is doing
     'Working': 'Trabajando',
     'Thinking…': 'Pensando…',

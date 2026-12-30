@@ -174,3 +174,14 @@ test('recent observers do not hide a local board whose workers were active last 
   assert.ok(knownProject(p.path));
   assert.ok(p.agents.every((a) => a.readOnly));
 });
+
+test('a long conversation can still be written to when its last part does not repeat the folder', async () => {
+  const said = (type, content) => ({ type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type, text: content }] } });
+  const long = said('output_text', 'x'.repeat(500 * 1024));
+  const start = (id, cwd) => [{ type: 'session_meta', payload: { id, cwd, timestamp } }, { type: 'turn_context', payload: { cwd } }];
+  log(at('codex', 'first', ...date, 'long-codex.jsonl'), ...start('long-codex', project), long, said('output_text', 'Done'));
+  log(at('codex', 'second', ...date, 'long-observed.jsonl'), ...start('long-observed', project), long, said('output_text', 'Done'));
+  const { agents } = (await collect()).projects.find((p) => p.path === project);
+  assert.equal(agents.find((a) => a.id === 'long-codex')?.readOnly, false);
+  assert.equal(agents.find((a) => a.id === 'long-observed')?.readOnly, true);
+});

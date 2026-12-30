@@ -243,7 +243,7 @@ hasta dos rondas de correcciones. Si te pregunta algo, responde en la misma conv
 La revisión final recoge el resultado, las pruebas que dice haber hecho el coordinador y lo que queda pendiente.
 Antes de editar, cada compañero recibe los objetivos y el estado de los demás pasos de su ronda y los informes anteriores.
 La conversación muestra las preguntas abiertas y el trabajo pendiente de otros encargos del proyecto. Puedes contestar
-una pregunta anterior cuando el equipo esté libre. Las respuestas se agrupan con su encargo. Al escribir un objetivo,
+una pregunta anterior cuando el equipo esté libre, o descartar un aviso: sigue en el historial. Las respuestas se agrupan con su encargo. Al escribir un objetivo,
 City puede sugerir otra conversación por las palabras que tienen en común. Si aceptas agruparlas, solo cambia el
 historial. Cada sesión conserva su contexto y el otro equipo no recibe mensajes anteriores por agruparlas.
 

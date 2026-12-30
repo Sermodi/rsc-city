@@ -77,4 +77,8 @@ test('threads suggest an existing question without mixing unrelated work or rend
   assert.doesNotMatch(open, /Label\?|<img>/);
   assert.match(open, /&lt;img&gt;/);
   assert.doesNotMatch(openWork(runs, 'two'), /Size\?/);
+  assert.match(open, /data-dismiss="two"/);
+  assert.doesNotMatch(openWork(runs.map((r) => ({ ...r, dismissed: true }))), /data-open/);
+  assert.doesNotMatch(openWork([{ ...other, status: 'working' }]), /data-dismiss/);
+  assert.match(conversationOptions([{ ...other, createdAt: Date.UTC(2026, 11, 15, 12) }]), /2026/);
 });

@@ -1,6 +1,6 @@
 import { fromAnother, inAccount } from './accounts.js';
 import { icon } from './icons.js';
-import { lang, say, ts } from './i18n.js';
+import { lang, locale, say, ts } from './i18n.js';
 import { api } from './modals.js';
 import { logo, providerOf, readOnlyAgent } from './providers.js';
 import { agentName } from './ui.js';
@@ -105,7 +105,8 @@ export function conversationOptions(runs) {
   return threads(runs).map((group) => {
     const options = group.map((r) => {
       const label = r.answeredBy ? say('Answered') : statuses[r.status];
-      return `<option value="${esc(r.id)}">${esc(label)} · ${esc(title(r))}</option>`;
+      const date = r.createdAt ? new Date(r.createdAt).toLocaleDateString(locale) + ' · ' : '';
+      return `<option value="${esc(r.id)}">${esc(date)}${esc(label)} · ${esc(title(r))}</option>`;
     }).join('');
     return group.length === 1 ? options : `<optgroup label="${esc(title(group.at(-1)))}">${options}</optgroup>`;
   }).join('');
@@ -115,10 +116,11 @@ export function openWork(runs, selected) {
   return runs.map((r) => {
     const worker = r.steps?.find((s) => s.status === 'working');
     const note = waiting(r) ? r.result : coordinating(r.status) ? (worker?.goal || r.text) : r.pending?.join(' · ');
-    if (!note || r.answeredBy || r.id === selected) return '';
+    if (!note || r.answeredBy || r.dismissed || r.id === selected) return '';
     const owner = worker?.agentId || r.leadId;
     const label = waiting(r) || coordinating(r.status) ? statuses[r.status] : say('Still pending');
-    return `<button type="button" data-open="${esc(r.id)}"><strong>${esc(label)} · ${esc(agentName(owner))}</strong> ${esc(title(r))} · ${esc(note.slice(0, 160))}</button>`;
+    return `<div class="coord-open-item"><button type="button" data-open="${esc(r.id)}"><strong>${esc(label)} · ${esc(agentName(owner))}</strong> ${esc(title(r))} · ${esc(note.slice(0, 160))}</button>${coordinating(r.status) ? ''
+      : `<button type="button" class="coord-dismiss" data-dismiss="${esc(r.id)}" title="${say('Dismiss. It stays in the history')}" aria-label="${say('Dismiss. It stays in the history')}">${icon('x', { size: 14 })}</button>`}</div>`;
   }).join('');
 }
 
@@ -283,6 +285,8 @@ export function mountCoordination(root, project) {
   root.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   lead.addEventListener('change', () => select(lead.value));
   root.addEventListener('click', (e) => {
+    const gone = e.target.closest('[data-dismiss]');
+    if (gone) { if (!writing) act('dismiss', { runId: gone.dataset.dismiss }); return; }
     const target = e.target.closest('[data-open]');
     if (!target || writing) return;
     viewing = target.dataset.open;

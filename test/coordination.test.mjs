@@ -194,3 +194,30 @@ test('a later request cannot hide a question or leak its context into a grouped 
   assert.throws(() => controller.act(reply), { code: 'stale' });
   assert.equal(calls.length, 3);
 });
+
+test('a notice can be dismissed without losing the question, and never while the team works on it', async () => {
+  const { controller, run, until } = setup([ask, () => new Promise(() => {})]);
+  controller.act(data);
+  assert.throws(() => controller.act({ action: 'dismiss', project, runId: run().id }), { code: 'stale' });
+  await until('needs_input');
+  const question = run();
+  assert.throws(() => controller.act({ action: 'dismiss', project, runId: 'other' }), { code: 'stale' });
+  controller.act({ action: 'dismiss', project, runId: question.id });
+  assert.equal(controller.summary(project).waiting, false);
+  controller.act({ action: 'reply', project, runId: question.id, text: 'Join' });
+  assert.equal(run().replyTo, question.id);
+  controller.act({ action: 'cancel', project, runId: run().id });
+});
+
+test('questions answered in v0.27.0 are not shown again as unanswered', () => {
+  const old = { id: 'old', leadId: 'lead', team: ['front'], text: 'Signup', previous: '', result: 'Which label?', status: 'needs_input', steps: [] };
+  const open = { ...old, id: 'open', text: 'Orders', result: 'Which order?' };
+  const reply = { ...old, id: 'reply', text: 'Join', previous: 'Signup\nWhich label?', status: 'done', result: 'Ready' };
+  const records = { [project]: { leadId: 'lead', runs: [{ ...reply, id: 'new', previous: '' }, open, reply, old] } };
+  let saved = 0;
+  createCoordination({ records, projectFor: () => null, persist() { saved++; }, notify() {}, turn() {} });
+  assert.equal(old.answeredBy, 'reply');
+  assert.deepEqual([reply.replyTo, reply.threadId], ['old', 'old']);
+  assert.equal(open.answeredBy, undefined);
+  assert.equal(saved, 1);
+});

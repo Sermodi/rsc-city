@@ -34,7 +34,7 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
   const summary = (project) => {
     const { leadId, runs } = get(project);
     const run = runs[0];
-    const waiting = runs.some((r) => r.status === 'needs_input' && !r.answeredBy);
+    const waiting = runs.some((r) => r.status === 'needs_input' && !r.answeredBy && !r.dismissed);
     return leadId ? { leadId, runId: run?.id, status: run?.status, waiting } : undefined;
   };
   // Never replay an instruction just because a server was restarted.
@@ -43,6 +43,15 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
     if (!active.has(run.status)) continue;
     finishOpenSteps(run, 'stopped');
     Object.assign(run, { status: 'interrupted', error: 'interrupted', updatedAt: Date.now() });
+    recovered = true;
+  }
+  // v0.27.0 did not write down which request answered a question, but the answer carries that question at the end of its history.
+  for (const { runs } of Object.values(records)) for (let i = runs.length - 1; i > 0; i--) {
+    const question = runs[i], reply = runs[i - 1];
+    if (question.status !== 'needs_input' || question.answeredBy || reply.replyTo || !reply.previous) continue;
+    if (reply.previous !== [question.previous, question.text, question.result].filter(Boolean).join('\n').slice(-16000)) continue;
+    question.answeredBy = reply.id;
+    Object.assign(reply, { replyTo: question.id, threadId: question.threadId || question.id });
     recovered = true;
   }
   if (recovered) persist();
@@ -64,6 +73,14 @@ export function createCoordination({ records, projectFor, persist, notify, turn,
     if (action === 'cancel') {
       if (!job || job.run.id !== runId) throw failure('stale');
       job.end('stopped');
+      return get(project);
+    }
+    // Out of the notices only: the request stays in the history, and its question can still be answered.
+    if (action === 'dismiss') {
+      const run = get(project).runs.find((r) => r.id === runId);
+      if (!run || active.has(run.status)) throw failure('stale');
+      run.dismissed = true;
+      persist(); notify();
       return get(project);
     }
     if (job) throw failure('active');

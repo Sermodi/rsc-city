@@ -35,6 +35,7 @@ export default {
     'Evidence': 'Pruebas',
     'No evidence reported.': 'No se han aportado pruebas.',
     'Answered': 'Respondida',
+    'Dismiss. It stays in the history': 'Descartar. Sigue en el historial',
     'Open unanswered question': 'Abrir pregunta pendiente',
     'View related request': 'Ver encargo relacionado',
     'Group in history only. Sessions keep their own context.': 'Agrupar solo en el historial. Cada sesión conserva su contexto.',

@@ -243,7 +243,7 @@ request up to two rounds of corrections. Answer questions in the same conversati
 The final review shows the outcome, the checks the coordinator reports performing and any remaining issues.
 Workers see the goals and status of the other assignments in their round, plus earlier reports, before they edit.
 The conversation shows open questions and outstanding work from other requests in this project. You can answer an
-older question when the team is free. Replies stay with their request. As you type a new goal, City can suggest a
+older question when the team is free, or dismiss a notice: it stays in the history. Replies stay with their request. As you type a new goal, City can suggest a
 related conversation based on matching words. Grouping is optional and only changes the history view. It does not
 forward old messages to another team or reset the selected sessions.
 

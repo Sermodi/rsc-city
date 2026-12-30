@@ -5,6 +5,17 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.28.0 (2026-12-30)
+
+Team conversations, grouped. Thanks to @lbosch-del.
+
+**New**
+
+- Requests and their replies are grouped by conversation in the history.
+- Open questions and outstanding work from other requests are in sight. You can answer an older question when the team is free, or dismiss the notice.
+- As you type a goal, City suggests a related conversation. Grouping them is up to you, and each session keeps its own context.
+- Each teammate sees the goals and the status of the others in its round before it edits.
+
 ## v0.27.1 (2026-12-30)
 
 **Fixed**

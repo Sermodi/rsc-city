@@ -1,13 +1,15 @@
 {
   "name": "rsc-city",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Write to Codex again in long conversations. They showed as read-only since 0.26.0, with no box to write in."
+      "Team requests and their replies are grouped by conversation, with open questions and pending work in sight. Thanks to @lbosch-del.",
+      "Each teammate sees what the others are doing in its round before it edits."
     ],
     "es": [
-      "Vuelve a escribir a Codex en las conversaciones largas. Desde la 0.26.0 salían como solo lectura, sin caja para escribir."
+      "Los encargos del equipo y sus respuestas se agrupan por conversación, con las preguntas abiertas y lo pendiente a la vista. Gracias a @lbosch-del.",
+      "Cada compañero ve qué hacen los demás en su ronda antes de editar."
     ]
   },
   "type": "module",

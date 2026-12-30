@@ -12,6 +12,7 @@ import { isHidden, tagOf, nameOf, sessionInfo } from './state.mjs';
 import { linesOfCode } from './code.mjs';
 import { brainSummary } from './brain.mjs';
 import { copyOf, repoOfGone, workingCopy } from './copies.mjs';
+import { givenProject } from './folders.mjs';
 import { asksOutside, markWaiting } from './live.mjs';
 import { claudeAccounts } from './accounts.mjs';
 import { ANTIGRAVITY_DIR, conversations, summaryOf, kindOf, callsOf, asClaude, asksYou, requestOf, failedStep } from './antigravity.mjs';
@@ -100,6 +101,11 @@ function asOpened(cwd, main) {
 // url: the address of its repository, if the session says it
 export function projectRoot(cwd, url) {
   if (!cwd || !path.isAbsolute(cwd) || cwd === path.dirname(cwd)) return null;
+  const given = givenProject(cwd); // what you say goes first, and it is not remembered: you may change it
+  if (given && !ignoredCwd(given)) return rootOf(given) || given;
+  return rootOf(cwd, url);
+}
+function rootOf(cwd, url) {
   if (rootCache.has(cwd)) return rootCache.get(cwd);
   const own = copyOf(cwd)?.main; // a working copy, wherever it is, belongs to its repository
   if (own) return keepRoot(cwd, asOpened(cwd, own));

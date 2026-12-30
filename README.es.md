@@ -468,6 +468,17 @@ RSC_CITY_CODEX_DIR="$HOME/.codex/sessions:/mnt/c/Users/Alex/.codex/sessions" RSC
 Pon primero la carpeta que usa tu programa local. Si se repite una sesión, gana la primera carpeta que la contiene. Las demás fuentes y Copilot CLI permiten consultar actividad e historial, sin enviar mensajes, asignar tareas ni borrar conversaciones. City lee los eventos locales de Copilot y usa los datos de su espacio de trabajo cuando falta la ruta.
 
 **Casa** mantiene juntas las sesiones iniciadas en tu carpeta personal aunque luego cambien de directorio. Es de solo lectura y City no recorre esa carpeta para contar código. Si omites la variable se mantiene el filtro habitual. La raíz del sistema siempre queda fuera.
+**Varias carpetas, un proyecto.** Las copias de trabajo que están lejos de su repositorio, y los agentes auxiliares que trabajan fuera de él, salen como proyectos aparte. Di de quién son en `~/.rsc-city/folders.json`:
+
+```json
+{
+  "~/tool/workspaces/mi-app": "~/code/mi-app",
+  "~/tool/agents/revisor": "~/code/mi-app"
+}
+```
+
+Cada carpeta cuenta en ese proyecto con todo lo que tiene dentro, incluso después de borrarla. Gana la carpeta más concreta. El proyecto tiene que existir. Puedes editar el archivo con la ciudad abierta.
+
 **Modo oficina.** `npx rsc-city --office` arranca la ciudad para trabajar: sin modo juego, Páramo, látigo ni pistola, y sin sus
 botones ni sus teclas. El chat, el tablón, el cerebro, los proyectos y la papelera son los mismos, y quien está libre sigue yendo al
 café, a la cancha o al skatepark. La ciudad acaba en la calle que rodea la sede y las casas, sin barrios alrededor. Se elige al arrancar, no en la página. No es un candado: quien arranca la ciudad puede no ponerlo.

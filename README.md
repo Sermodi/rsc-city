@@ -468,6 +468,17 @@ RSC_CITY_CODEX_DIR="$HOME/.codex/sessions:/mnt/c/Users/Alex/.codex/sessions" RSC
 Put the folder your local CLI uses first. If a session appears twice, the first folder containing it wins. Additional sources and Copilot CLI show activity and history. You cannot send messages, assign work or delete their conversations. City reads local Copilot events and falls back to workspace metadata for missing paths.
 
 **Home** keeps sessions started in your home directory together even after they change folders. The group is read-only and City skips the code scan there. Leave the variable unset to keep the usual filter. Filesystem roots are always excluded.
+**Several folders, one project.** Working copies kept far from their repository, or helpers that work outside it, show up as projects of their own. Say whose they are in `~/.rsc-city/folders.json`:
+
+```json
+{
+  "~/tool/workspaces/my-app": "~/code/my-app",
+  "~/tool/agents/reviewer": "~/code/my-app"
+}
+```
+
+Each folder counts in that project with everything inside it, even after you delete it. The most precise folder wins. The project has to exist. You can edit the file with the city open.
+
 **Office mode.** `npx rsc-city --office` starts the city for work: without play mode, the Wasteland, the whip or the gun, and without
 their buttons and keys. The chat, the board, the brain, the projects and the bin are the same, and whoever is free still goes to the
 café, the court or the skatepark. The city ends at the street around the HQ and the houses, with no districts beyond. It is chosen when starting, not in the page. It is not a lock: whoever starts the city can leave it out.

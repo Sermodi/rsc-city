@@ -1,15 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Team requests and their replies are grouped by conversation, with open questions and pending work in sight. Thanks to @lbosch-del.",
-      "Each teammate sees what the others are doing in its round before it edits."
+      "Group several folders in one project with ~/.rsc-city/folders.json, even working copies you already deleted. Idea by @alexcanDvlpr."
     ],
     "es": [
-      "Los encargos del equipo y sus respuestas se agrupan por conversación, con las preguntas abiertas y lo pendiente a la vista. Gracias a @lbosch-del.",
-      "Cada compañero ve qué hacen los demás en su ronda antes de editar."
+      "Agrupa varias carpetas en un mismo proyecto con ~/.rsc-city/folders.json, también copias de trabajo ya borradas. Idea de @alexcanDvlpr."
     ]
   },
   "type": "module",

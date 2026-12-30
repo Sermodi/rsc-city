@@ -1,15 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.27.0",
+  "version": "0.27.1",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Set a project coordinator in Team and board. Give one goal to a team of Claude Code, Codex and Antigravity sessions and follow each handoff.",
-      "Answer questions in place, review corrections and see the reported checks and outstanding work in one conversation."
+      "Write to Codex again in long conversations. They showed as read-only since 0.26.0, with no box to write in."
     ],
     "es": [
-      "Nombra un coordinador en el tablón. Da un objetivo a un equipo de Claude Code, Codex y Antigravity y sigue cada entrega.",
-      "Responde a las preguntas, revisa las correcciones y consulta las pruebas y los pendientes en una sola conversación."
+      "Vuelve a escribir a Codex en las conversaciones largas. Desde la 0.26.0 salían como solo lectura, sin caja para escribir."
     ]
   },
   "type": "module",

@@ -272,7 +272,8 @@ function claudeState(entries) {
 
 // A general session belongs to Home throughout the conversation when opted in.
 const sessionCwd = (first, current) => homeName && localCwd(first) === HOME ? HOME : localCwd(current || first);
-const foreign = (cwd) => process.platform !== 'win32' && typeof cwd === 'string' && !path.isAbsolute(cwd);
+// a folder of another computer. An empty one only means that the end of a long log does not repeat it
+const foreign = (cwd) => process.platform !== 'win32' && !!cwd && typeof cwd === 'string' && !path.isAbsolute(cwd);
 
 async function scanClaude(now, fileCache) {
   const sessions = [];

@@ -241,6 +241,12 @@ The coordinator gives each teammate a goal, context and an acceptance check. The
 coordinator can clarify a mismatch. Expand a step to see its report. The coordinator reviews the combined result and can
 request up to two rounds of corrections. Answer questions in the same conversation to resume at that decision.
 The final review shows the outcome, the checks the coordinator reports performing and any remaining issues.
+Workers see the goals and status of the other assignments in their round, plus earlier reports, before they edit.
+The conversation shows open questions and outstanding work from other requests in this project. You can answer an
+older question when the team is free, or dismiss a notice: it stays in the history. Replies stay with their request. As you type a new goal, City can suggest a
+related conversation based on matching words. Grouping is optional and only changes the history view. It does not
+forward old messages to another team or reset the selected sessions.
+
 City checks that reports and observations are present. The quality of the evidence depends on the coordinator.
 
 - Use available Claude Code, Codex or Antigravity sessions in the same project. Close other windows using these sessions.

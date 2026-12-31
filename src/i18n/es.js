@@ -296,6 +296,14 @@ export default {
 
     // hq/court.js
     'COURT FREE': 'PISTA LIBRE',
+    'Nobody has scored yet': 'Aún no ha metido nadie',
+
+    // ranking.js
+    'Baskets on the court': 'Canastas en la cancha',
+    'Since you opened this page. Only those who are free play, so this is not about who works the most.': 'Desde que abriste esta página. Solo juega quien está libre, así que esto no va de quién trabaja más.',
+    '{n} basket': '{n} canasta',
+    '{n} point': '{n} punto',
+    'No longer in the city': 'Ya no está en la ciudad',
     '{n} points': '{n} puntos',
 
     // modals.js

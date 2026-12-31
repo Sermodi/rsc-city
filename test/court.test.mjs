@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createGame, chance, rivals, window_, MAX_PLAYERS, PERFECT, THEM, WIN, YOU } from '../src/hq/game.js';
+import { createRanking, ranking } from '../src/hq/ranking.js';
 import { createTable, lift } from '../src/hq/table.js';
 import { readRecord, settle } from '../src/play/hoops.js';
 import { smallTalk } from '../src/play/cafe.js';
@@ -40,6 +41,55 @@ test('among themselves: they score, and the ball never stays where nobody can ge
     assert.ok(last > 8, `${n}: ${last} baskets in 4 minutes`);
     assert.ok(worst < 90, `${n}: ${Math.round(worst)} s with no basket`);
   }
+});
+
+test('the ranking: by baskets, then by points, and the same place for whoever is level', () => {
+  const k = createRanking(), a = { id: 'a', name: 'A' }, b = { id: 'b', name: 'B' }, c = { id: 'c', name: 'C' }, d = { id: 'd', name: 'D' };
+  let told = 0;
+  const stop = k.onChange(() => told++);
+  assert.deepEqual(k.list(), []);
+  k.add(a, 3); k.add(b, 1); k.add(b, 1); k.add(c, 3); k.add(d, 2);
+  assert.deepEqual(k.list().map((e) => [e.id, e.baskets, e.points, e.place]), [['b', 2, 2, 1], ['a', 1, 3, 2], ['c', 1, 3, 2], ['d', 1, 2, 4]]);
+  assert.equal(told, 5);
+  stop(); k.add(a, 1);
+  assert.equal(told, 5);
+});
+
+test('every basket has an owner, even if whoever shot leaves with the ball in the air', () => {
+  const { g, seen, count } = court(5);
+  run(g, 240);
+  assert.ok(count('basket') > 3);
+  assert.equal(count('basket', (d) => !d.who?.id || !d.who.name), 0);
+  const before = seen.length;
+  let gone = null;
+  run(g, 240, () => {
+    if (!gone && g.air?.kind === 'shot' && g.air.good) { gone = g.air.by; g.leave(gone.id); }
+    return !(gone && seen.slice(before).some(([w, d]) => w === 'basket' && d.who === gone));
+  });
+  const last = seen.at(-1)[1];
+  assert.ok(gone);
+  assert.equal(last.who, gone);
+  assert.equal(last.by, null);
+});
+
+test('what they score on the court of the HQ goes to the ranking, and a new court keeps it', async () => {
+  const ctx = new Proxy({}, { get: (o, k) => o[k] ?? (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const had = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const { createCourt } = await import('../src/hq/court.js');
+    const S = new Proxy({ soft: [0], glow: false }, { get: (o, k) => (k in o ? o[k] : 0x888888) }), make = () => createCourt({ S, W, L, r: dice(7) });
+    const c = make();
+    for (const id of ['a', 'b', 'c']) c.join(id, id.toUpperCase(), { root: new THREE.Group(), setAir() {}, setPose() {} });
+    for (let i = 0; i < 240 / DT; i++) c.update(DT);
+    const sum = (k) => ranking.list().reduce((n, e) => n + e[k], 0);
+    assert.ok(sum('baskets') > 3);
+    assert.equal(sum('points'), c.game.score[0] + c.game.score[1]);
+    const before = ranking.list(), boards = [];
+    make().group.traverse((o) => { if (o.userData.ranking) boards.push(o); });
+    assert.equal(boards.length, 2, 'one for each side');
+    assert.deepEqual(ranking.list(), before);
+  } finally { globalThis.document = had; }
 });
 
 test('the teams: even with an odd number of agents, one more against you with an even one, and always six at most', () => {

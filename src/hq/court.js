@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { SPACE, mat, neon } from '../kit.js';
 import { Baker } from '../themes/urban/parts.js';
 import { say } from '../i18n.js';
+import { ranking, CROWNS } from './ranking.js';
 import { createGame, RIM_Y, BALL_R, MAX_PLAYERS } from './game.js';
 
 const Y = 0.26 + 0.05; // floor of the court
@@ -86,6 +87,33 @@ export function createCourt({ S, W, L, r }) {
     tex.needsUpdate = true;
   }
 
+  // the ranking: a board on the fence, next to the entrance, that opens when you click it
+  const rc = document.createElement('canvas'); rc.width = 768; rc.height = 512;
+  const rx = rc.getContext('2d');
+  const rankTex = new THREE.CanvasTexture(rc); rankTex.colorSpace = THREE.SRGBColorSpace; rankTex.anisotropy = 4;
+  const rankMat = new THREE.MeshBasicMaterial({ map: rankTex, toneMapped: false });
+  const RZ = -4.4;
+  b.box(0.16, 2.3, 3.4, S.trim, -hw, Y + 2.5, RZ); for (const k of [-1, 1]) b.box(0.14, 1.4, 0.14, S.trim, -hw, Y + 0.7, RZ + k * 1.4);
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.13), rankMat); m.position.set(-hw + s * 0.09, Y + 2.5, RZ); m.rotation.y = s * Math.PI / 2; m.userData.ranking = true; group.add(m); }
+  colliders.push([-hw, RZ, 0.15, 1.7, 3.7]);
+  function drawRanking() {
+    const font = (w, s) => { rx.font = `${w} ${s}px Inter, system-ui, sans-serif`; };
+    rx.fillStyle = '#0d1220'; rx.fillRect(0, 0, 768, 512);
+    rx.textBaseline = 'middle'; rx.textAlign = 'center'; rx.fillStyle = '#ff8a3d';
+    font(800, 56); rx.fillText(say('Baskets'), 384, 62); rx.fillRect(40, 108, 688, 6);
+    const top = ranking.list().slice(0, 3);
+    if (!top.length) { rx.fillStyle = '#8f9bbd'; font(600, 40); rx.fillText(say('Nobody has scored yet'), 384, 310, 690); }
+    top.forEach((e, i) => {
+      const y = 180 + i * 124;
+      rx.fillStyle = CROWNS[e.place];
+      rx.beginPath(); for (const [px, py] of [[0, -26], [18, 0], [38, -36], [58, 0], [76, -26], [66, 32], [10, 32]]) rx.lineTo(44 + px, y + py); rx.fill();
+      rx.fillStyle = '#eef3ff'; rx.textAlign = 'left'; font(700, 58); rx.fillText(e.name, 152, y, 420);
+      rx.fillStyle = '#ffd76a'; rx.textAlign = 'right'; font(800, 72); rx.fillText(String(e.baskets), 724, y, 140);
+    });
+    rankTex.needsUpdate = true;
+  }
+  drawRanking();
+
   group.add(b.mesh());
   group.add(ln.mesh(S.glow ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new THREE.Color(1.2, 1.2, 1.2) }) : undefined, false));
   const lit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new THREE.Color(1.5, 1.5, 1.5) });
@@ -114,6 +142,8 @@ export function createCourt({ S, W, L, r }) {
       nets[d.hoop].kick = 1;
       if (d.by && !d.by.input && r() < 0.6) d.by.person.playOnce?.('dance', { upper: true });
       drawBoard();
+      ranking.add(d.who, d.pts);
+      drawRanking();
     }
     listener?.(what, d);
   } });

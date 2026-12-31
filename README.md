@@ -137,7 +137,7 @@ Each session is a person, with a made-up name that never changes and the Claude 
 | Dark grey | **At home** | Leaves the building and walks home | Only if you send it |
 
 In the café they order at the bar, sit down and chat. On the court, one alone shoots hoops; from two up there is a game, with
-passes, rebounds and a scoreboard. In the skatepark they go from ramp to ramp, with their tricks and their falls. As soon as you write to somebody, they run back to their desk.
+passes, rebounds and a scoreboard. Click the board by the entrance to see who has scored the most since you opened the page, with a crown for the first three. In the skatepark they go from ramp to ramp, with their tricks and their falls. As soon as you write to somebody, they run back to their desk.
 
 - **Call** brings it back to its desk and opens its chat.
 - **Go home** takes it out of the building. It comes back when it starts working or when you call it.

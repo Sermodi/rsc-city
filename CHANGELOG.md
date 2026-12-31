@@ -5,6 +5,15 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.30.0 (2026-12-31)
+
+A ranking on the court. Thanks to @Sermodi.
+
+**New**
+
+- A board by the entrance of the court shows the three who have scored the most, with a gold, silver and copper crown.
+- Click it to see everybody who has scored, with their baskets and points, and to open the chat of any of them. It counts since you opened the page.
+
 ## v0.29.0 (2026-12-30)
 
 **New**

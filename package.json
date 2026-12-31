@@ -1,13 +1,13 @@
 {
   "name": "rsc-city",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "description": "A 3D headquarters where you watch your Claude Code, Codex and Antigravity agents work, on your own computer: one zone per project, a café, a basketball court, a skatepark and a helipad.",
   "news": {
     "en": [
-      "Group several folders in one project with ~/.rsc-city/folders.json, even working copies you already deleted. Idea by @alexcanDvlpr."
+      "See who has scored the most on the court: a board by the entrance, with a crown for the first three. Thanks to @Sermodi."
     ],
     "es": [
-      "Agrupa varias carpetas en un mismo proyecto con ~/.rsc-city/folders.json, también copias de trabajo ya borradas. Idea de @alexcanDvlpr."
+      "Mira quién ha metido más canastas en la cancha: un tablón en la entrada, con corona para los tres primeros. Gracias a @Sermodi."
     ]
   },
   "type": "module",

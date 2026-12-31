@@ -137,7 +137,7 @@ Cada sesión es una persona, con un nombre inventado que siempre es el mismo y e
 | Gris oscuro | **En casa** | Sale del edificio y camina hasta su casa | Solo si lo mandas tú |
 
 En el café piden en la barra, se sientan y charlan. En la cancha, uno solo tira a canasta; de dos en adelante hay partido, con
-pases, rebotes y marcador. Pulsa el tablón de la entrada para ver quién ha metido más canastas desde que abriste la página, con corona para los tres primeros. En el skatepark van de rampa en rampa, con sus trucos y sus caídas. En cuanto escribes a alguien, vuelve corriendo a su mesa.
+pases, rebotes y marcador. Pulsa el tablón de la entrada para ver quién ha metido más canastas desde que abriste la página, con corona para los tres primeros. Quien va primero la lleva también en la cabeza, vaya donde vaya. En el skatepark van de rampa en rampa, con sus trucos y sus caídas. En cuanto escribes a alguien, vuelve corriendo a su mesa.
 
 - **Llamar** hace que vuelva a su mesa y te abre su chat.
 - **A casa** lo saca del edificio. Vuelve cuando se pone a trabajar o cuando le llamas.

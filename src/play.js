@@ -8,6 +8,7 @@ import { openCustomizer, loadPlayerLook } from './customizer.js';
 import { rng, neon } from './kit.js';
 import { icon } from './icons.js';
 import { FLOOR_Y } from './hq/index.js';
+import { ranking } from './hq/ranking.js';
 import { say, num } from './i18n.js';
 import { createPlayAgents } from './play/agents.js';
 import { createArsenal } from './play/arsenal.js';
@@ -56,6 +57,9 @@ export function createPlay({ scene, renderPass, labels, backdrop, orthoCamera, g
   let active = false, paused = false, time = 0;
   let city = null, world = null, realm = null; // realm: the Wasteland, a world apart (N). null → the agents' city
   let player = null; // { person, pos, vel, onGround }
+  // yours, if you have scored the most on the court
+  const crown = (person) => person.setCrown(ranking.leads('you'));
+  ranking.onChange(() => { if (player) crown(player.person); });
   let car = null, drive = null, spec = null; // the vehicle you drive (record of the traffic), how it moves and what it can do
   let hp = 100, armour = 0, dead = false, deadT = 0, lastHurt = -10, safeT = 0;
   let score = 0, combo = 1, comboT = 0, best = Number(localStorage.getItem('rsc-best') || 0);
@@ -128,7 +132,7 @@ export function createPlay({ scene, renderPass, labels, backdrop, orthoCamera, g
       shadowHome = { left: sc.left, right: sc.right, top: sc.top, bottom: sc.bottom };
     }
     const person = createPerson('player', 'claude', { look: loadPlayerLook(), logo: false });
-    scene.add(person.root);
+    scene.add(person.root); crown(person);
     player = { person, pos: new THREE.Vector3(), vel: new THREE.Vector3(), onGround: true };
     cam.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
@@ -435,7 +439,7 @@ export function createPlay({ scene, renderPass, labels, backdrop, orthoCamera, g
         const old = player.person.root, person = createPerson('player', 'claude', { look, logo: false });
         person.root.position.copy(old.position); person.root.rotation.copy(old.rotation); person.root.scale.copy(old.scale);
         katana.parent?.remove(katana); arsenal.drop();
-        scene.remove(old); scene.add(person.root);
+        scene.remove(old); scene.add(person.root); crown(person);
         player.person = person;
         grab();
       },

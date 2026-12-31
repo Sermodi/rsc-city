@@ -13,6 +13,7 @@ import {
   loadPeople, peopleReady, cloneModel, cloneProp, cloneWeapon, tintedMaterial, assertReady,
   MODELS, MODEL_IDS, ROLE_MODELS, POOLS, AGENT_POOLS, findBone,
 } from './people/library.js';
+import { makeCrown } from './people/crown.js';
 import { say } from './i18n.js';
 import { providerOf } from './providers.js';
 
@@ -224,6 +225,9 @@ export function createPerson(id, provider, { small = false, shirt: shirtColor = 
     const g = cloneProp(L.glasses === 'sun' ? 'sun' : 'glasses');
     if (g) attachAt(B.head, model, g, _v.set(0, meta.face.y + meta.floor - meta.face.w * 0.1, meta.face.z - meta.face.w * 0.28), (meta.face.w * 1.02) / 0.33);
   }
+  // --- where a crown goes: on top of the head, or of what it wears (placed now, while the head is straight) ---
+  const crownAt = new THREE.Group();
+  if (B.head) attachAt(B.head, model, crownAt, _v.set(meta.head.x, meta.head.top + meta.floor - 0.035 / K, meta.head.z), 1 / K);
   // --- wheeled case behind, on the left (pulled with the left hand) ---
   let bag = null;
   if (L.bag) {
@@ -506,6 +510,14 @@ export function createPerson(id, provider, { small = false, shirt: shirtColor = 
       return d;
     },
     revive() { dead = false; baseKey = ''; },
+    // the crown of whoever leads the ranking of the court
+    setCrown(on) {
+      crownAt.clear();
+      if (!on) return;
+      const c = makeCrown();
+      c.userData.personId = id;
+      crownAt.add(c);
+    },
     // cartoon cut: two loose halves in root's parent, at the same position in the world
     split() {
       const parent = root.parent;

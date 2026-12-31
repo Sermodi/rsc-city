@@ -454,6 +454,19 @@ body.underground .newest:not(:empty) { display: block; }
 .pbtns button:first-child { background: rgba(56, 225, 255, .14); border-color: rgba(56, 225, 255, .4); color: var(--cyan); }
 .pbtns button:hover { border-color: rgba(56, 225, 255, .6); }
 
+/* ranking of the court */
+.modal.ranking { width: min(560px, calc(100vw - 32px)); height: auto; max-height: min(720px, calc(100vh - 48px)); }
+.ranking .mname .ico { color: var(--idle); }
+.ranks { list-style: none; margin: 0; padding: 14px 20px 20px; overflow: auto; display: grid; gap: 8px; }
+.ranks button { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(127, 127, 127, .08); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ranks button:hover:enabled { border-color: rgba(56, 225, 255, .5); }
+.ranks button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ranks button:disabled { cursor: default; }
+.ranks .place { display: grid; place-items: center; font: 700 15px var(--mono); color: var(--muted); }
+.ranks .who { min-width: 0; } .ranks .who b, .ranks .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranks small { color: var(--muted); font-size: 12px; }
+.ranks .got { text-align: right; } .ranks .got b { display: block; color: #ffd76a; }
+
 /* note card */
 .modal.note { width: min(1060px, calc(100vw - 48px)); }
 .modal.note .mbody { grid-template-columns: minmax(0, 1fr) 280px; }

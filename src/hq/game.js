@@ -147,7 +147,7 @@ export function createGame({ W, L, r = Math.random, on = () => {} }) {
     next = alone() ? null : 1 - team; // the other team restarts
     const done = !!you() && !alone() && score[team] >= WIN;
     if (!you() && Math.max(...score) >= 100) score[0] = score[1] = 0;
-    on('basket', { by: real ? a.by : null, team, pts, dunk: !!a.dunk, hoop: a.hoop });
+    on('basket', { by: real ? a.by : null, who: a.by, team, pts, dunk: !!a.dunk, hoop: a.hoop });
     if (done) { over = 6; on('over', { won: team === YOU, score: [...score] }); }
   }
 

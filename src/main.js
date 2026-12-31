@@ -27,6 +27,7 @@ import { createUI, agentName } from './ui.js';
 import { accountShown, fromAnother, hidesNew, inAccount, mayWrite, seeAccounts, showAccount } from './accounts.js';
 import { startDemo, held as demoHeld } from './demo.js';
 import { createPlay } from './play.js';
+import { openRankingModal } from './ranking.js';
 import { openAgentModal, openProjectsModal, openNoteModal, closeModal, modalOpen, chatOf, api, wayOf } from './modals.js';
 import { gatherResources, disposeResources } from './gpu.js';
 import { createWhip } from './whip.js';
@@ -346,6 +347,8 @@ function openBoard(id) {
     onAgent: (aid) => openAgent(aid), onNewAgent: (p) => newAgent(p), onTag: (aid, anchor) => editTag(aid, anchor), onStarted,
   });
 }
+// who has scored the most on the court
+const openRanking = () => openRankingModal({ find: findAgent, onAgent: (id) => openAgent(id) });
 // the boards in the zones: repainted only if something changed
 function paintBoards(projects) {
   for (const p of projects) {
@@ -971,9 +974,11 @@ labels.domElement.addEventListener('pointerup', (e) => {
     const hit = ray.ray.intersectBox(_body, _hit);
     if (hit && hit.distanceTo(ray.ray.origin) < near) { near = hit.distanceTo(ray.ray.origin); who = r.id; }
   }
+  const holo = [], boards = [], ranks = [];
+  hq.group.traverse((o) => { if (o.userData.brainOf) holo.push(o); if (o.userData.boardOf) boards.push(o); if (o.userData.ranking) ranks.push(o); });
+  // whoever plays behind the ranking does not take its click
+  if (ray.intersectObjects(ranks, false)[0]?.distance < near) { openRanking(); return; }
   if (who) { if (kill?.on) killAgent(who); else if (whip?.on) whipAgent(who); else openAgent(who); return; }
-  const holo = [], boards = [];
-  hq.group.traverse((o) => { if (o.userData.brainOf) holo.push(o); if (o.userData.boardOf) boards.push(o); });
   const wb = ray.intersectObjects(boards, false)[0];
   if (wb) { openBoard(wb.object.userData.boardOf); return; }
   const bh = ray.intersectObjects(holo, false)[0];

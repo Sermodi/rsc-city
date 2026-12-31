@@ -11,6 +11,7 @@ import { tagChip } from './tags.js';
 import { accountChip } from './accounts.js';
 import { say, ts } from './i18n.js';
 import { createTable } from './hq/table.js';
+import { ranking } from './hq/ranking.js';
 import { createRide } from './skate/ride.js';
 import { createSkater } from './skate/draw.js';
 import { createPilot, PLACES, ENTRY } from './skate/pilot.js';
@@ -63,6 +64,13 @@ export function createCrew({ scene, getHQ, getCity, onAgent, called, demo, held 
     if (rec.moving) return { desk: say('Back to its desk'), cafe: say('Off to the café'), court: say('Off to the court'), skate: say('Off to skate') }[rec.goal];
     return PLACE[rec.goal];
   }
+
+  // ---------- the crown of whoever has scored the most on the court ----------
+  function crown(rec) {
+    const on = ranking.leads(rec.id);
+    if (!!rec.crown !== on) { rec.crown = on; rec.person.setCrown(on); }
+  }
+  ranking.onChange(() => { for (const rec of people.values()) crown(rec); });
 
   // ---------- places ----------
   function release(rec) {
@@ -273,7 +281,7 @@ export function createCrew({ scene, getHQ, getCity, onAgent, called, demo, held 
         person.root.scale.setScalar(SCALE);
         person.root.userData.agentId = a.id;
         rec = { id: a.id, person, projectId: pr.id, agent: a, goal: null, at: getHQ().exit, spot: null, moving: false, jit: rnd(-0.9, 0.9), pace: rnd(0.9, 1.12), deskNo: -1, doneFor: 0, until: 0 };
-        makeLabel(rec);
+        makeLabel(rec); crown(rec);
         people.set(a.id, rec);
         getCity().group.add(person.root);
       }

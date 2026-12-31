@@ -50,6 +50,7 @@ test('the ranking: by baskets, then by points, and the same place for whoever is
   assert.deepEqual(k.list(), []);
   k.add(a, 3); k.add(b, 1); k.add(b, 1); k.add(c, 3); k.add(d, 2);
   assert.deepEqual(k.list().map((e) => [e.id, e.baskets, e.points, e.place]), [['b', 2, 2, 1], ['a', 1, 3, 2], ['c', 1, 3, 2], ['d', 1, 2, 4]]);
+  assert.deepEqual(['b', 'a', 'nobody'].map(k.leads), [true, false, false]);
   assert.equal(told, 5);
   stop(); k.add(a, 1);
   assert.equal(told, 5);

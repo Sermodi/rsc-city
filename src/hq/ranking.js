@@ -3,19 +3,22 @@
 export function createRanking() {
   const all = new Map(); // id → { id, name, baskets, points }
   const listeners = new Set();
+  // by baskets and then by points; with the same of both, the same place
+  function list() {
+    const out = [...all.values()].sort((a, b) => b.baskets - a.baskets || b.points - a.points).map((e) => ({ ...e }));
+    out.forEach((e, i) => { const up = out[i - 1]; e.place = up && up.baskets === e.baskets && up.points === e.points ? up.place : i + 1; });
+    return out;
+  }
   return {
+    list,
     add({ id, name }, points) {
       const e = all.get(id) || { id, name, baskets: 0, points: 0 };
       e.name = name; e.baskets++; e.points += points;
       all.set(id, e);
       for (const fn of listeners) fn();
     },
-    // by baskets and then by points; with the same of both, the same place
-    list() {
-      const out = [...all.values()].sort((a, b) => b.baskets - a.baskets || b.points - a.points).map((e) => ({ ...e }));
-      out.forEach((e, i) => { const up = out[i - 1]; e.place = up && up.baskets === e.baskets && up.points === e.points ? up.place : i + 1; });
-      return out;
-    },
+    // first, alone or level with somebody
+    leads: (id) => list().some((e) => e.id === id && e.place === 1),
     // returns how to stop listening
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };

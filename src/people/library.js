@@ -113,6 +113,7 @@ function measure(id, scene, fam) {
   return {
     height: h, floor: box.min.y, hip: hipP ? hipP.y - box.min.y : h * 0.5,
     chest: { y: cy - box.min.y, z: chest.zf, back: chest.zb, x: chest.xr },
+    head: { top: (isFinite(headAll.top) ? headAll.top : box.max.y) - box.min.y, x: headP?.x ?? 0, z: headP?.z ?? 0 },
     face: { y: eyeY - box.min.y, z: face.zf, w: Math.min(face.xr * 2, 0.24) },
     shirt, palette,
   };

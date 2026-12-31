@@ -5,6 +5,15 @@ What each version of RSC City changes. Every version is a `vX.Y.Z` tag and a
 
 While it starts with 0, the middle number goes up with anything new or anything you have to change, and the last one with fixes.
 
+## v0.31.0 (2026-12-31)
+
+A crown for whoever leads the court. Thanks to @Sermodi.
+
+**New**
+
+- Whoever has scored the most wears a golden crown on their head: on the court, in the café or at their desk. When somebody overtakes them, the crown changes heads, and if two are level both wear it.
+- If you play and you are first, you wear it.
+
 ## v0.30.0 (2026-12-31)
 
 A ranking on the court. Thanks to @Sermodi.

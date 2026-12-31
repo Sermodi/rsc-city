@@ -8,7 +8,7 @@ test('an agent leaves its house visible and stays visible on the way back to the
   const hooks = registerHooks({ load(url, ctx, next) {
     if (url.endsWith('/src/person.js')) return { format: 'module', shortCircuit: true, source: `
       import { Group } from 'three';
-      export const createPerson = () => ({ root: new Group(), setPose() {}, walkTo(points, arrive) { this.arrive = arrive; } });
+      export const createPerson = () => ({ root: new Group(), setPose() {}, walkTo(points, arrive) { this.arrive = arrive; }, setCrown(on) { this.crown = on; } });
     ` };
     if (url.endsWith('/src/ui.js')) return { format: 'module', shortCircuit: true, source: 'export const agentName = id => id;' };
     if (url.endsWith('.css')) return { format: 'module', shortCircuit: true, source: '' };
@@ -35,4 +35,18 @@ test('an agent leaves its house visible and stays visible on the way back to the
   assert.equal(rec.moving, false);
   assert.equal(root.visible, true);
   assert.deepEqual(root.position, desk.seat);
+
+  // the crown of the court: only whoever has scored the most wears it, also if they arrive later
+  const { ranking } = await import('../src/hq/ranking.js');
+  const crowned = () => [...crew.people.values()].filter((r) => r.person.crown).map((r) => r.id);
+  const score = (id, n) => { while (n--) ranking.add({ id, name: id }, 2); };
+  assert.deepEqual(crowned(), []);
+  score('alex', 1);
+  assert.deepEqual(crowned(), ['alex']);
+  score('bea', 2);
+  assert.deepEqual(crowned(), [], 'overtaken: it takes it off');
+  crew.sync([{ id: 'office', agents: [{ id: 'alex', status: 'working' }, { id: 'bea', status: 'home' }] }]);
+  assert.deepEqual(crowned(), ['bea']);
+  score('alex', 1);
+  assert.deepEqual(crowned(), ['alex', 'bea'], 'level: both');
 });
